@@ -134,7 +134,7 @@ class TrackShip_Fulfillment_Admin {
 		}
 
 		$order_id = $fulfillment->get_entity_id();
-		$tracking_provider = $fulfillment->get_meta( '_shipment_provider', true );
+		$tracking_provider = trackship_for_woocommerce()->fulfillment->get_shipment_provider( $fulfillment );
 
 		// Delete tracking number from TrackShip system
 		$api = new WC_TrackShip_Api_Call();

@@ -108,7 +108,7 @@ class WOO_Fulfillment_Tracking_TS4WC {
 				);
 			}
 
-			$shipment_provider = $fulfillment->get_meta( '_shipment_provider', true );
+			$shipment_provider = $this->get_shipment_provider( $fulfillment );
 
 			$tracking_item = array(
 				'fulfillment_id'				=> $fulfillment->get_id(),
@@ -125,6 +125,34 @@ class WOO_Fulfillment_Tracking_TS4WC {
 			$tracking_items[] = $tracking_item;
 		}
 		return $tracking_items;
+	}
+
+	/**
+	 * Returns the carrier to track a fulfillment with.
+	 *
+	 * WooCommerce stores the sentinel 'other' in _shipment_provider when the merchant picks
+	 * "Other" from the provider list and types a carrier of their own, keeping that text in
+	 * _provider_name. 'other' is not a carrier TrackShip can track, so read the name they
+	 * typed and run it through the Map Shipping Carriers screen, which turns a name coming
+	 * from outside into a TrackShip provider slug. An unmapped name is passed along as-is
+	 * rather than dropped, so TrackShip can still try to resolve it.
+	 *
+	 * @param object $fulfillment WooCommerce fulfillment object.
+	 * @return string Provider slug, or the merchant's own carrier name.
+	 */
+	public function get_shipment_provider( $fulfillment ) {
+		$shipment_provider = $fulfillment->get_meta( '_shipment_provider', true );
+
+		if ( 'other' !== $shipment_provider ) {
+			return $shipment_provider;
+		}
+
+		$provider_name = $fulfillment->get_meta( '_provider_name', true );
+		if ( ! is_scalar( $provider_name ) || '' === trim( (string) $provider_name ) ) {
+			return $shipment_provider;
+		}
+
+		return apply_filters( 'convert_provider_name_to_slug', trim( (string) $provider_name ) );
 	}
 
 	/**
