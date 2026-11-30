@@ -1119,9 +1119,19 @@ class WC_Trackship_Actions { // phpcs:ignore WordPress.NamingConventions.PrefixA
 			$new_page_slug = 'ts-shipment-tracking';
 			$new_page_content = '[trackship-track-order]';
 			//don't change the code below, unless you know what you're doing
-			$page_check = get_page_by_title($new_page_title);
+			// get_page_by_title() was deprecated in WordPress 6.2
+			$page_check = get_posts( array(
+				'post_type'              => 'page',
+				'title'                  => $new_page_title,
+				'post_status'            => 'any',
+				'posts_per_page'         => 1,
+				'fields'                 => 'ids',
+				'no_found_rows'          => true,
+				'update_post_term_cache' => false,
+				'update_post_meta_cache' => false,
+			) );
 
-			if ( !isset( $page_check->ID ) ) {
+			if ( empty( $page_check ) ) {
 				$new_page = array(
 					'post_type' => 'page',
 					'post_title' => $new_page_title,
