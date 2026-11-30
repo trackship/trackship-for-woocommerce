@@ -81,24 +81,24 @@ if ( ! class_exists( 'SMSWOO_Clicksend' ) ) {
 			$response = wp_safe_remote_post( $url, $args);
 			
 			if ( is_wp_error( $response ) ) {
-				throw new Exception( $response->get_error_message() );
+				throw new Exception( esc_html( $response->get_error_message() ) );
 			}
 
 			// Check for proper response / body
 			if ( ! isset( $response['response'] ) || ! isset( $response['body'] ) ) {
-				throw new Exception( __( 'No answer', 'trackship-for-woocommerce' ) );
+				throw new Exception( esc_html( __( 'No answer', 'trackship-for-woocommerce' ) ) );
 			}
 			
 			$result = json_decode( $response['body'], true );
 			if ( 'SUCCESS' != $result['response_code'] ) {
 				/* translators: %s: search for a tag */
-				throw new Exception( sprintf( __( 'An error has occurred: %s', 'trackship-for-woocommerce' ), $result['response_msg'] ) );
+				throw new Exception( esc_html( sprintf( __( 'An error has occurred: %s', 'trackship-for-woocommerce' ), $result['response_msg'] ) ) );
 
 			}
 
 			if ( 'SUCCESS' != $result[ 'data' ][ 'messages' ][0]['status'] ) {
 				/* translators: %s: search for a tag */
-				throw new Exception( sprintf( __( 'An error has occurred: %s', 'trackship-for-woocommerce' ), $result[ 'data' ][ 'messages' ][0]['status'] ) );
+				throw new Exception( esc_html( sprintf( __( 'An error has occurred: %s', 'trackship-for-woocommerce' ), $result[ 'data' ][ 'messages' ][0]['status'] ) ) );
 				
 			}
 			
@@ -114,7 +114,7 @@ if ( ! class_exists( 'SMSWOO_Clicksend' ) ) {
 		 */
 		public function validate_number( $to_phone ) {
 			
-			throw new Exception( sprintf( __( 'An error has occurred: Clicksend is not supported for phone number validation on checkout, Please contact support', 'trackship-for-woocommerce' ) ) );
+			throw new Exception( esc_html( sprintf( __( 'An error has occurred: Clicksend is not supported for phone number validation on checkout, Please contact support', 'trackship-for-woocommerce' ) ) ) );
 
 		}
 	}

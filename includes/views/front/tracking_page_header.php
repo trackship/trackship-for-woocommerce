@@ -1,4 +1,5 @@
 <?php
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- partial included from inside a class method, so these are locals, not globals.
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -21,11 +22,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<div class="tracking_number_div">
 				<ul>
 					<li>
-						<span class="tracking_page_provider_name"><?php echo esc_html( apply_filters( 'ast_provider_title', $tracking_provider ) ); ?></span>
+						<span class="tracking_page_provider_name"><?php echo esc_html( /* phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- hook belongs to WooCommerce or another plugin; the name is not ours to change. */ apply_filters( 'ast_provider_title', $tracking_provider ) ); ?></span>
 						<?php if ( $ts_link_to_carrier && $tracking_link ) { ?>
-							<a href="<?php echo esc_url( $tracking_link ); ?>" target="blank"><strong><?php esc_html_e( $tracking_number ); ?></strong></a> 
+							<a href="<?php echo esc_url( $tracking_link ); ?>" target="blank"><strong><?php echo esc_html( $tracking_number ); ?></strong></a> 
 						<?php } else { ?>
-							<strong><?php esc_html_e( $tracking_number ); ?></strong>
+							<strong><?php echo esc_html( $tracking_number ); ?></strong>
 						<?php } ?>
 					</li>
 					<?php if ( !$hide_last_mile && isset($row->delivery_number) && $row->delivery_number ) { ?>
@@ -58,14 +59,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 		</div>
 	</div>
 	
-	<div class="shipment_status_heading <?php esc_html_e( $tracker->ep_status ); ?>">
+	<div class="shipment_status_heading <?php echo esc_html( $tracker->ep_status ); ?>">
 		<?php
 		if ( in_array( $tracker->ep_status, array( 'pending_trackship', 'pending', 'carrier_unsupported', 'unknown', 'insufficient_balance', 'invalid_tracking', 'unauthorized_store', 'unauthorized_api_key', 'unauthorized_api_key', 'missing_carrier', 'missing_tracking', 'missing_order_id', 'ssl_error', '' ) ) ) {
 			esc_html_e( 'Shipped', 'trackship-for-woocommerce' );
 		} else {
 			$message = isset( $trackind_detail_by_status_rev[0]->message ) ? $trackind_detail_by_status_rev[0]->message : '';
 			$tracker_status = str_contains( $message, 'Delivered, Parcel Locker') ? 'Delivered, Parcel Locker' : $tracker->ep_status;
-			esc_html_e( apply_filters( 'trackship_status_filter', $tracker_status ) );
+			echo esc_html( apply_filters( 'trackship_status_filter', $tracker_status ) );
 		}
 		?>
 	</div>
@@ -76,11 +77,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<span class="shipping_to"><?php echo esc_html( WC()->countries->countries[ $row->destination_country ] ); ?></span>
 		</div>
 	<?php } ?>
-	<?php $show_est_delivery_date = apply_filters( 'show_est_delivery_date', true, $tracking_provider ); ?>
+	<?php $show_est_delivery_date = /* phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- documented public hook; renaming it breaks customer integrations. */ apply_filters( 'show_est_delivery_date', true, $tracking_provider ); ?>
 	<?php if ( $tracker->est_delivery_date && $show_est_delivery_date ) { ?>
 		<span class="est-delivery-date tracking-number">
 			<?php echo 'delivered' != $tracker->ep_status ? esc_html_e( 'Est. Delivery Date', 'trackship-for-woocommerce' ) : esc_html_e( 'Delivery Date', 'trackship-for-woocommerce' ); ?> : 
-			<strong><?php esc_html_e( date_i18n( 'l, M d', strtotime( $tracker->est_delivery_date ) ) ); ?></strong>
+			<strong><?php echo esc_html( date_i18n( 'l, M d', strtotime( $tracker->est_delivery_date ) ) ); ?></strong>
 		</span>
 	<?php } ?>
 </div>

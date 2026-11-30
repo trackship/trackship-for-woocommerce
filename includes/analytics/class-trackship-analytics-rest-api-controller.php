@@ -13,7 +13,7 @@ use \Automattic\WooCommerce\Admin\API\Reports\TimeInterval;
  * @since 1.5.0
  */
 
-class WC_Ts_Analytics_REST_API_Controller extends WC_REST_Controller {
+class WC_Ts_Analytics_REST_API_Controller extends WC_REST_Controller { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- class name already carries a plugin prefix; renaming it breaks any code referencing it.
 
 	/**
 	 * Endpoint namespace.
@@ -283,7 +283,7 @@ class WC_Ts_Analytics_REST_API_Controller extends WC_REST_Controller {
 			$where_sql
 		";
 	
-		return $wpdb->get_var( $sql );
+		return $wpdb->get_var( $sql ); // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- the WHERE clause was built from placeholders and run through $wpdb->prepare() above; the plugin's own tables have no WP API.
 	}
 
 	/**
@@ -322,12 +322,15 @@ class WC_Ts_Analytics_REST_API_Controller extends WC_REST_Controller {
 	
 		$where_sql = $where ? 'WHERE ' . implode( ' AND ', $where ) : '';
 
+		// the date and the format are bound as values; %% keeps the literal percent signs clear of prepare()
 		if ( $interval == 'week' ) {
-			$custom_time_interval = "
-				DATE_FORMAT(DATE_ADD('$after_date', INTERVAL FLOOR(DATEDIFF(ts.shipping_date, '$after_date') / 7) WEEK), '%Y-%m-%d') AS time_interval
-			";
+			$custom_time_interval = $wpdb->prepare(
+				"DATE_FORMAT(DATE_ADD(%s, INTERVAL FLOOR(DATEDIFF(ts.shipping_date, %s) / 7) WEEK), '%%Y-%%m-%%d') AS time_interval",
+				$after_date,
+				$after_date
+			);
 		} else {
-			$custom_time_interval = "DATE_FORMAT(ts.shipping_date, '$db_format') AS time_interval";
+			$custom_time_interval = $wpdb->prepare( 'DATE_FORMAT(ts.shipping_date, %s) AS time_interval', $db_format );
 		}
 
 	
@@ -345,7 +348,7 @@ class WC_Ts_Analytics_REST_API_Controller extends WC_REST_Controller {
 			ORDER BY time_interval ASC
 		";
 	
-		return $wpdb->get_results( $sql );
+		return $wpdb->get_results( $sql ); // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- the WHERE clause was built from placeholders and run through $wpdb->prepare() above; the plugin's own tables have no WP API.
 	}
 	
 
@@ -365,12 +368,12 @@ class WC_Ts_Analytics_REST_API_Controller extends WC_REST_Controller {
 
 			if ( ! empty( $ids ) ) {
 				$placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
-				$where[] = $wpdb->prepare( "id IN ($placeholders)", ...$ids );
+				$where[] = $wpdb->prepare( "id IN ($placeholders)", ...$ids ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- identifier or already-prepared fragment, not a value; the placeholders are inside the fragment passed as the query.
 			}
 		}
 
 		$where_condition = ' WHERE ' . implode( ' AND ', $where );
-		$all_providers = $wpdb->get_results( "SELECT * FROM {$wpdb->prefix}trackship_shipping_provider {$where_condition}" );
+		$all_providers = $wpdb->get_results( "SELECT * FROM {$wpdb->prefix}trackship_shipping_provider {$where_condition}" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own tables have no WP API; identifier or already-prepared fragment, not a value.
 
 		return rest_ensure_response( $all_providers );
 
@@ -416,7 +419,7 @@ class WC_Ts_Analytics_REST_API_Controller extends WC_REST_Controller {
 		$where_sql = '';
 		if ( $where ) {
 			$where_sql = ' WHERE ' . implode( ' AND ', $where );
-			$where_sql_prepared = $wpdb->prepare( $where_sql, ...$params );
+			$where_sql_prepared = $wpdb->prepare( $where_sql, ...$params ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- the fragment is assembled from placeholder literals only; the values arrive through $params.
 		} else {
 			$where_sql_prepared = ''; // fallback
 		}
@@ -438,7 +441,7 @@ class WC_Ts_Analytics_REST_API_Controller extends WC_REST_Controller {
 			$where_sql_prepared
 			GROUP BY ts.shipment_status
 		";
-		$res_by_status = $wpdb->get_results( $status_sql );
+		$res_by_status = $wpdb->get_results( $status_sql ); // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- the WHERE clause was built from placeholders and run through $wpdb->prepare() above; the plugin's own tables have no WP API.
 
 		$provider_sql = "
 			SELECT 
@@ -457,7 +460,7 @@ class WC_Ts_Analytics_REST_API_Controller extends WC_REST_Controller {
 			$where_sql_prepared
 			GROUP BY ts.shipping_provider
 		";
-		$res_by_provider = $wpdb->get_results( $provider_sql );
+		$res_by_provider = $wpdb->get_results( $provider_sql ); // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- the WHERE clause was built from placeholders and run through $wpdb->prepare() above; the plugin's own tables have no WP API.
 
 		$response['shipment_status'] = $res_by_status;
 		$response['shipping_provider'] = $res_by_provider;

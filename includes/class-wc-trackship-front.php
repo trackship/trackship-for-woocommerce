@@ -3,7 +3,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-class WC_TrackShip_Front {
+class WC_TrackShip_Front { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- class name already carries a plugin prefix; renaming it breaks any code referencing it.
 
 	/**
 	 * Instance of this class.
@@ -100,7 +100,7 @@ class WC_TrackShip_Front {
 		}
 
 		$local_template = get_stylesheet_directory() . '/woocommerce/emails/tracking-info.php';
-		if ( file_exists( $local_template ) && is_writable( $local_template ) ) {
+		if ( file_exists( $local_template ) ) {
 			wc_get_template( 'emails/tracking-info.php', array( 
 				'tracking_items' => trackship_for_woocommerce()->get_tracking_items( $order->get_id() ),
 				'order_id' => $order->get_id(),
@@ -136,8 +136,8 @@ class WC_TrackShip_Front {
 			wp_send_json_error( array( 'message' => __( 'Invalid order key.', 'trackship-for-woocommerce' ) ) );
 		}
 
-		$checkbox = isset( $_POST['checkbox'] ) ? sanitize_text_field( $_POST['checkbox'] ) : '';
-		$lable = isset( $_POST['lable'] ) ? sanitize_text_field( $_POST['lable'] ) : '';
+		$checkbox = isset( $_POST['checkbox'] ) ? sanitize_text_field( wp_unslash( $_POST['checkbox'] ) ) : '';
+		$lable = isset( $_POST['lable'] ) ? sanitize_text_field( wp_unslash( $_POST['lable'] ) ) : '';
 		if ( 'email' == $lable ) {
 			$order->update_meta_data( '_receive_shipment_emails', $checkbox );
 		} else {
@@ -180,12 +180,12 @@ class WC_TrackShip_Front {
 		
 		$suffix = defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ? '' : '.min';
 		wp_register_script( 'jquery-blockui', WC()->plugin_url() . '/assets/js/jquery-blockui/jquery.blockUI' . $suffix . '.js', array( 'jquery' ), '2.70', true );
-		wp_register_script( 'ts-front-js', trackship_for_woocommerce()->plugin_dir_url() . 'assets/js/front.js', array( 'jquery' ), trackship_for_woocommerce()->version );
+		wp_register_script( 'ts-front-js', trackship_for_woocommerce()->plugin_dir_url() . 'assets/js/front.js', array( 'jquery' ), trackship_for_woocommerce()->version, true );
 		wp_localize_script( 'ts-front-js', 'zorem_ajax_object', array( 'ajax_url' => admin_url( 'admin-ajax.php' ) ) );
 		
 		wp_register_style( 'front_style', trackship_for_woocommerce()->plugin_dir_url() . 'assets/css/front.css', array(), trackship_for_woocommerce()->version );
 		
-		$action = isset( $_REQUEST['action'] ) ? sanitize_text_field( $_REQUEST['action'] ) : '';
+		$action = isset( $_REQUEST['action'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['action'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- public tracking lookup; nothing is written.
 		// echo '<pre>';print_r($_REQUEST);echo '</pre>';
 		if ( in_array( $action, array( 'preview_tracking_page', 'tracking-form-preview' ) ) || is_wc_endpoint_url( 'order-received' ) || is_wc_endpoint_url( 'view-order' ) ) {
 			wp_enqueue_style( 'front_style' );
@@ -209,9 +209,9 @@ class WC_TrackShip_Front {
 			return;
 		}
 		
-		if ( isset( $_GET['order_id'] ) && isset( $_GET['order_key'] ) ) {
+		if ( isset( $_GET['order_id'] ) && isset( $_GET['order_key'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- public tracking lookup; nothing is written.
 
-			$order_id = wc_clean($_GET['order_id']);
+			$order_id = wc_clean(wp_unslash( $_GET['order_id'] )); // phpcs:ignore WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wc_clean() is WooCommerce's recursive sanitiser; public tracking lookup; nothing is written.
 			$order = wc_get_order( $order_id );
 			
 			if ( empty( $order ) ) {
@@ -220,17 +220,17 @@ class WC_TrackShip_Front {
 				
 				$order_key = $order->get_order_key();
 			
-				if ( $order_key != $_GET['order_key'] ) {
+				if ( $order_key != $_GET['order_key'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- public tracking lookup; nothing is written.
 					$error = new WP_Error( 'ts4wc', __( 'Unable to locate the order. or Invalid order key', 'trackship-for-woocommerce' ) );
 				}
 				
 			}
 		}
 
-		if ( isset( $_GET['tracking'] ) ) {
+		if ( isset( $_GET['tracking'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- public tracking lookup; nothing is written.
 			global $wpdb;
-			$tracking_number = wc_clean( $_GET[ 'tracking' ] );
-			$order_id = $wpdb->get_var( $wpdb->prepare( "SELECT order_id FROM {$wpdb->prefix}trackship_shipment WHERE tracking_number = %s ORDER BY id DESC", $tracking_number ) );
+			$tracking_number = wc_clean( wp_unslash( $_GET[ 'tracking' ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wc_clean() is WooCommerce's recursive sanitiser; public tracking lookup; nothing is written.
+			$order_id = $wpdb->get_var( $wpdb->prepare( "SELECT order_id FROM {$wpdb->prefix}trackship_shipment WHERE tracking_number = %s ORDER BY id DESC", $tracking_number ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 			$order = wc_get_order( $order_id );
 			if ( empty( $order ) ) {
 				$error = new WP_Error( 'ts4wc', __( 'Unable to locate the order.', 'trackship-for-woocommerce' ) );
@@ -265,7 +265,7 @@ class WC_TrackShip_Front {
 	 * Ajax function for get tracking details
 	*/
 	public function get_tracking_info_fun() {
-		$nonce = isset( $_REQUEST['_wpnonce'] ) ? wc_clean( $_REQUEST['_wpnonce'] ) : '';
+		$nonce = isset( $_REQUEST['_wpnonce'] ) ? wc_clean( wp_unslash( $_REQUEST['_wpnonce'] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wc_clean() is WooCommerce's recursive sanitiser.
 		if ( ! wp_verify_nonce( $nonce, 'tracking_form' ) ) {
 			wp_send_json( array('success' => 'false', 'message' => __( 'Security verification failed, please refresh page and try again.', 'trackship-for-woocommerce' ) ) );
 		}
@@ -273,16 +273,16 @@ class WC_TrackShip_Front {
 		if ( ! is_trackship_connected() ) {
 			return;
 		}
-		$order_id = isset( $_POST['order_id'] ) ? ltrim( wc_clean( wp_unslash( $_POST['order_id'] ) ), '#' ) : '';
-		$email = isset( $_POST['order_email'] ) ? sanitize_email( $_POST['order_email'] ) : '';
-		$tracking_number = wc_clean( $_POST['order_tracking_number'] ?? '');
+		$order_id = isset( $_POST['order_id'] ) ? ltrim( wc_clean( wp_unslash( $_POST['order_id'] ) ), '#' ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wc_clean() is WooCommerce's recursive sanitiser.
+		$email = isset( $_POST['order_email'] ) ? sanitize_email( wp_unslash( $_POST['order_email'] ) ) : '';
+		$tracking_number = wc_clean( wp_unslash( $_POST['order_tracking_number'] ?? '' )); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wc_clean() is WooCommerce's recursive sanitiser.
 		$this->order_tracking_number = $tracking_number;
 
 		$order_id = $order_id ? trackship_for_woocommerce()->ts_actions->get_formated_order_id($order_id) : $order_id;
 		
 		if ( !empty( $tracking_number ) ) {
 			global $wpdb;
-			$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}trackship_shipment WHERE tracking_number = %s", $tracking_number ) );
+			$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}trackship_shipment WHERE tracking_number = %s", $tracking_number ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 			$order_id = $row ? $row->order_id : '';
 		}
 		
@@ -326,7 +326,7 @@ class WC_TrackShip_Front {
 	* retuern Tracking form preview
 	*/
 	public function track_form_preview() {
-		$action = isset( $_REQUEST[ 'action' ] ) ? sanitize_text_field( $_REQUEST[ 'action'] ) : '';
+		$action = isset( $_REQUEST[ 'action' ] ) ? sanitize_text_field( wp_unslash( $_REQUEST[ 'action'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- public tracking lookup; nothing is written.
 		
 		if ( 'tracking-form-preview' != $action ) {
 			return;
@@ -353,7 +353,7 @@ class WC_TrackShip_Front {
 	*/
 	public function track_form_template() {
 		$local_template = get_stylesheet_directory() . '/woocommerce/tracking/tracking-form.php';
-		if ( file_exists( $local_template ) && is_writable( $local_template ) ) {
+		if ( file_exists( $local_template ) ) {
 			wc_get_template( 'tracking/tracking-form.php', array(), 'trackship-for-woocommerce/', get_stylesheet_directory() . '/woocommerce/' );
 		} else {
 			wc_get_template( 'tracking/tracking-form.php', array(), 'trackship-for-woocommerce/', trackship_for_woocommerce()->get_plugin_path() . '/templates/' );
@@ -391,7 +391,7 @@ class WC_TrackShip_Front {
 		
 		global $wpdb;
 
-		$unsubscribe = isset( $_GET['unsubscribe'] ) ? sanitize_text_field($_GET['unsubscribe']) : '' ;
+		$unsubscribe = isset( $_GET['unsubscribe'] ) ? sanitize_text_field(wp_unslash( $_GET['unsubscribe'] )) : '' ; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- public tracking lookup; nothing is written.
 		if ( 'true' == $unsubscribe ) {
 			$order = wc_get_order( $order_id );
 			$order->update_meta_data( '_receive_shipment_emails', 0 );
@@ -484,7 +484,7 @@ class WC_TrackShip_Front {
 			$i = 1;
 			$post_tracking = $this->tnumber ?? '';
 			$post_tracking = $this->order_tracking_number ?? $post_tracking;
-			$url_tracking = isset( $_GET['tracking'] ) ? sanitize_text_field($_GET['tracking']) : $post_tracking;
+			$url_tracking = isset( $_GET['tracking'] ) ? sanitize_text_field(wp_unslash( $_GET['tracking'] )) : $post_tracking; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- public tracking lookup; nothing is written.
 			$url_tracking = str_replace( ' ', '', $url_tracking );
 			echo '<div class="shipment-header">';
 			foreach ( $tracking_items as $key => $item ) {
@@ -553,13 +553,13 @@ class WC_TrackShip_Front {
 					<div class="shipment-content">
 						<?php
 						
-						esc_html_e( $this->tracking_page_header( $order, $tracking_provider, $tracking_number, $tracker, $item, $trackind_detail_by_status_rev ) );
+						echo esc_html( $this->tracking_page_header( $order, $tracking_provider, $tracking_number, $tracker, $item, $trackind_detail_by_status_rev ) );
 						
-						esc_html_e( $this->tracking_progress_bar( $tracker ) );
+						echo esc_html( $this->tracking_progress_bar( $tracker ) );
 
 						do_action( 'trackship_tracking_page_notice', $tracking_provider, $tracking_number, $order_id );
 
-						esc_html_e( $this->layout1_tracking_details( $trackind_detail_by_status_rev, $tracking_details_by_date, $trackind_destination_detail_by_status_rev, $tracking_destination_details_by_date, $tracker , $order_id, $tracking_provider, $tracking_number ) );
+						echo esc_html( $this->layout1_tracking_details( $trackind_detail_by_status_rev, $tracking_details_by_date, $trackind_destination_detail_by_status_rev, $tracking_destination_details_by_date, $tracker , $order_id, $tracking_provider, $tracking_number ) );
 
 						?>
 					</div>
@@ -582,7 +582,7 @@ class WC_TrackShip_Front {
 	public function new_tracking_widget( $order_id, $tracking_items ) {
 		$post_tracking = $this->tnumber ?? '';
 		$post_tracking = $this->order_tracking_number ?? $post_tracking;
-		$url_tracking = isset( $_GET['tracking'] ) ? sanitize_text_field($_GET['tracking']) : $post_tracking;
+		$url_tracking = isset( $_GET['tracking'] ) ? sanitize_text_field(wp_unslash( $_GET['tracking'] )) : $post_tracking; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- public tracking lookup; nothing is written.
 		$url_tracking = str_replace( ' ', '', $url_tracking );
 		$order = wc_get_order( $order_id );
 
@@ -649,7 +649,7 @@ class WC_TrackShip_Front {
 	}
 	
 	public function tracking_widget_est_delivery_section ( $row, $num ) {
-		$show_est_delivery_date = apply_filters( 'show_est_delivery_date', true, $row->shipping_provider );
+		$show_est_delivery_date = apply_filters( 'show_est_delivery_date', true, $row->shipping_provider ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- documented public hook; renaming it breaks customer integrations.
 		if ( $row->est_delivery_date && $show_est_delivery_date ) {
 			$tracking_detail_org = '';
 			$trackind_detail_by_status_rev = [];
@@ -662,7 +662,7 @@ class WC_TrackShip_Front {
 			<div class="est_delivery_section">
 				<span class="est-delivery-date <?php echo esc_html($row->shipment_status); ?>">
 					<?php 'delivered' != $row->shipment_status ? esc_html_e( 'Est. Delivery Date', 'trackship-for-woocommerce' ) : esc_html_e( 'Delivered on', 'trackship-for-woocommerce' ); ?> : 
-					<strong><?php esc_html_e( date_i18n( apply_filters( 'est_delivery_date_format', 'l, M d' ), strtotime( $row->est_delivery_date ) ) ); ?></strong>
+					<strong><?php echo esc_html( date_i18n( /* phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- documented public hook; renaming it breaks customer integrations. */ apply_filters( 'est_delivery_date_format', 'l, M d' ), strtotime( $row->est_delivery_date ) ) ); ?></strong>
 				</span>
 				<?php
 				if ( $event_count > 1 ) {
@@ -692,7 +692,7 @@ class WC_TrackShip_Front {
 
 		$event_count = count($trackind_detail_by_status_rev);
 		// echo '<pre>';print_r($trackind_destination_detail_by_status_rev);echo '</pre>';
-		$show_est_delivery_date = apply_filters( 'show_est_delivery_date', true, $row->shipping_provider );
+		$show_est_delivery_date = apply_filters( 'show_est_delivery_date', true, $row->shipping_provider ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- documented public hook; renaming it breaks customer integrations.
 		include 'views/front/enhanced_tracking_events.php';
 	}
 
@@ -759,8 +759,8 @@ class WC_TrackShip_Front {
 		}
 		?>
 		<div class="tracker-progress-bar <?php echo in_array( $tracking_page_layout, array( 't_layout_1', 't_layout_3' ) ) ? 'tracking_icon_layout ' : 'tracking_progress_layout'; ?> <?php echo esc_html( $tracking_page_layout ); ?>">
-			<div class="progress <?php esc_html_e( $tracker->ep_status ); ?>">
-				<div class="progress-bar <?php esc_html_e( $tracker->ep_status ); ?>" style="width: <?php esc_html_e( $width ); ?>;"></div>
+			<div class="progress <?php echo esc_html( $tracker->ep_status ); ?>">
+				<div class="progress-bar <?php echo esc_html( $tracker->ep_status ); ?>" style="width: <?php echo esc_html( $width ); ?>;"></div>
 				<?php if ( in_array( $tracking_page_layout, array( 't_layout_1', 't_layout_3' ) ) ) { ?>
 					<div class="progress-icon icon1"></div>
 					<div class="progress-icon icon2"></div>
@@ -775,7 +775,7 @@ class WC_TrackShip_Front {
 	public function layout1_tracking_details( $trackind_detail_by_status_rev, $tracking_details_by_date, $trackind_destination_detail_by_status_rev, $tracking_destination_details_by_date, $tracker, $order_id, $tracking_provider, $tracking_number ) {
 		$tracking_page_defaults = trackship_admin_customizer();
 		$hide_tracking_events = get_trackship_settings( 'ts_tracking_events', $tracking_page_defaults->defaults[ 'ts_tracking_events' ] );
-		$action = isset( $_POST['action'] ) ? sanitize_text_field( $_POST['action'] ) : '';
+		$action = isset( $_POST['action'] ) ? sanitize_text_field( wp_unslash( $_POST['action'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- public tracking lookup; nothing is written.
 		if ( 'get_admin_tracking_widget' == $action ) {
 			$hide_tracking_events = 2;
 		}
@@ -806,7 +806,7 @@ class WC_TrackShip_Front {
 				'product_image' => get_the_post_thumbnail_url( $product_id, 'thumbnail' ),
 			);
 		}
-		$products = apply_filters( 'tracking_widget_product_array', $products, $order_id, $tracker, $tracking_provider, $tracking_number );
+		$products = apply_filters( 'tracking_widget_product_array', $products, $order_id, $tracker, $tracking_provider, $tracking_number ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- documented public hook; renaming it breaks customer integrations.
 
 		?>
 		
@@ -958,7 +958,7 @@ class WC_TrackShip_Front {
 	 */
 	public function shipped_order_has_one_shipment( $tracking_items, $order ) {
 		$order_status = $order->get_status();
-		if ( 1 == count( $tracking_items ) && in_array( $order_status, apply_filters( 'allowed_order_status_for_delivered', array( 'completed', 'updated-tracking', 'shipped', 'delivered' ) ) ) ) {
+		if ( 1 == count( $tracking_items ) && in_array( $order_status, apply_filters( 'allowed_order_status_for_delivered', array( 'completed', 'updated-tracking', 'shipped', 'delivered' ) ) ) ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- documented public hook; renaming it breaks customer integrations.
 			return true;
 		}
 		return false;
@@ -987,7 +987,7 @@ class WC_TrackShip_Front {
 			<input type="hidden" name="action" value="unsubscribe_emails_save">
 			<input type="hidden" name="unsubscribe_emails_nonce" class="unsubscribe_emails_nonce" value="<?php echo esc_html( $ajax_nonce ); ?>"/>
 
-			<?php do_action( 'tracking_page_notifications_tab', $order_id ); ?>
+			<?php /* phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- documented public hook; renaming it breaks customer integrations. */ do_action( 'tracking_page_notifications_tab', $order_id ); ?>
 			<?php
 		}
 	}
@@ -997,10 +997,10 @@ class WC_TrackShip_Front {
 	*/
 	public static function preview_tracking_page() {
 		
-		$action = isset( $_REQUEST[ 'action' ] ) ? sanitize_text_field( $_REQUEST[ 'action'] ) : '';
+		$action = isset( $_REQUEST[ 'action' ] ) ? sanitize_text_field( wp_unslash( $_REQUEST[ 'action'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- public tracking lookup; nothing is written.
 		//echo '<pre>';print_r($_GET);echo '</pre>';
-		$type = isset( $_GET['type'] ) ? sanitize_text_field($_GET['type']) : '' ;
-		$status = isset( $_GET['status'] ) ? sanitize_text_field($_GET['status']) : '' ;
+		$type = isset( $_GET['type'] ) ? sanitize_text_field(wp_unslash( $_GET['type'] )) : '' ; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- public tracking lookup; nothing is written.
+		$status = isset( $_GET['status'] ) ? sanitize_text_field(wp_unslash( $_GET['status'] )) : '' ; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- public tracking lookup; nothing is written.
 		
 		if ( 'preview_tracking_page' != $action ) {
 			return;

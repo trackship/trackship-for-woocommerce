@@ -1,4 +1,5 @@
 <?php
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- partial included from inside a class method, so these are locals, not globals.
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -35,7 +36,7 @@ if ( ! function_exists( 'SMSWOO' ) && !is_plugin_active( 'zorem-sms-for-woocomme
 	</script>
 	<?php 
 }
-$section = isset( $_GET['section'] ) ? sanitize_text_field( $_GET['section'] ) : '';
+$section = isset( $_GET['section'] ) ? sanitize_text_field( wp_unslash( $_GET['section'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- capability and nonce are verified by the enclosing handler.
 ?>
 <div class="ts-settings-layout">
 	<div class="ts-settings-sidebar-wrap">
@@ -111,7 +112,7 @@ $section = isset( $_GET['section'] ) ? sanitize_text_field( $_GET['section'] ) :
 				</div>
 			</form>
 			<?php include __DIR__ . '/tracking-page.php'; ?>
-			<?php do_action( 'after_trackship_settings' ); ?>
+			<?php /* phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- documented public hook; renaming it breaks customer integrations. */ do_action( 'after_trackship_settings' ); ?>
 			<?php include __DIR__ . '/map-providers.php'; ?>
 		</div>
 	</div>

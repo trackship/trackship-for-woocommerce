@@ -137,9 +137,9 @@ class Trackship_For_Woocommerce {
 			</p>
 			<p><?php esc_html_e( 'You must have a Shipment Tracking extension installed and active to use TrackShip for WooCommerce.', 'trackship-for-woocommerce' ); ?></p>
 			<p>
-				<a href="<?php echo $install_url; ?>" class="button-primary button-trackship" target="_blank"><?php esc_html_e( 'Install Shipment Tracking extension', 'trackship-for-woocommerce' ); ?></a>
+				<a href="<?php echo esc_url( $install_url ); ?>" class="button-primary button-trackship" target="_blank"><?php esc_html_e( 'Install Shipment Tracking extension', 'trackship-for-woocommerce' ); ?></a>
 				&nbsp;
-				<a href="<?php echo $docs_url; ?>" target="_blank"><?php esc_html_e( 'Learn more →', 'trackship-for-woocommerce' ); ?></a>
+				<a href="<?php echo esc_url( $docs_url ); ?>" target="_blank"><?php esc_html_e( 'Learn more →', 'trackship-for-woocommerce' ); ?></a>
 			</p>
 		</div>
 		<?php
@@ -332,7 +332,7 @@ class Trackship_For_Woocommerce {
 		$admin_url = is_trackship_connected() ? admin_url( '/admin.php?page=trackship-for-woocommerce' ) : admin_url( '/admin.php?page=trackship-dashboard' );
 		$name = is_trackship_connected() ? __( 'Settings', 'trackship-for-woocommerce' ) : __( 'Connect a Store', 'trackship-for-woocommerce' );
 		$links = array_merge( array(
-			'<a href="' . esc_url( $admin_url ) . '">' . esc_html__( $name ) . '</a>',
+			'<a href="' . esc_url( $admin_url ) . '">' . esc_html( $name ) . '</a>',
 			'<a href="https://docs.trackship.com/docs/trackship-for-woocommerce/">' . __( 'Docs', 'trackship-for-woocommerce' ) . '</a>',
 			'<a href="https://wordpress.org/support/plugin/trackship-for-woocommerce/reviews/#new-post">' . __( 'Review', 'trackship-for-woocommerce' ) . '</a>'
 		), $links );
@@ -483,7 +483,7 @@ class Trackship_For_Woocommerce {
 		} elseif ( class_exists( 'WC_Shipment_Tracking' ) ) {
 			$tracking_items = WC_Shipment_Tracking()->actions->get_tracking_items( $order_id, true );
 			foreach ( $tracking_items as $key => $tracking_item ) {
-				$tracking_items[$key]['formatted_tracking_provider'] = trackship_for_woocommerce()->actions->get_provider_name( apply_filters( 'convert_provider_name_to_slug', $tracking_item['tracking_provider'] ?? $tracking_item['custom_tracking_provider'] ) );
+				$tracking_items[$key]['formatted_tracking_provider'] = trackship_for_woocommerce()->actions->get_provider_name( apply_filters( 'convert_provider_name_to_slug', $tracking_item['tracking_provider'] ?? $tracking_item['custom_tracking_provider'] ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- documented public hook; renaming it breaks customer integrations.
 			}
 		} elseif ( class_exists( 'YITH_WooCommerce_Order_Tracking' ) ) {
 			$order = wc_get_order( $order_id );
@@ -525,7 +525,7 @@ class Trackship_For_Woocommerce {
 					}
 				}
 				$tracking_items[$key]['tracking_provider'] = $provider;
-				$tracking_items[$key]['formatted_tracking_provider'] = trackship_for_woocommerce()->actions->get_provider_name( apply_filters( 'convert_provider_name_to_slug', $provider ) );
+				$tracking_items[$key]['formatted_tracking_provider'] = trackship_for_woocommerce()->actions->get_provider_name( apply_filters( 'convert_provider_name_to_slug', $provider ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- documented public hook; renaming it breaks customer integrations.
 			}
 			$tracking_items = $tracking_items ? $tracking_items : array();
 		}
@@ -581,7 +581,7 @@ add_action( 'before_woocommerce_init', function() {
 * Return @void
 *
 */
-function is_trackship_connected() {
+function is_trackship_connected() { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- documented public API used in customer snippets; renaming it breaks live sites.
 	
 	$trackship_apikey = get_option( 'trackship_apikey' );
 	
@@ -600,50 +600,50 @@ function is_trackship_connected() {
 * Return @void
 *
 */
-function get_trackship_key() {
+function get_trackship_key() { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- documented public API used in customer snippets; renaming it breaks live sites.
 	$trackship_apikey = get_option( 'trackship_apikey' );
 	return $trackship_apikey;
 }
 
-function get_trackship_settings( $key, $default_value = '' ) {
+function get_trackship_settings( $key, $default_value = '' ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- documented public API used in customer snippets; renaming it breaks live sites.
 	$data_array = get_option( 'trackship_settings', array() );
 	return $data_array[$key] ?? $default_value;
 }
 
-function update_trackship_settings( $key, $value ) {
+function update_trackship_settings( $key, $value ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- documented public API used in customer snippets; renaming it breaks live sites.
 	$data_array = get_option( 'trackship_settings', array() );
 	$data_array[ $key ] = $value;
 	update_option( 'trackship_settings', $data_array );
 }
 
-function delete_trackship_settings( $key ) {
+function delete_trackship_settings( $key ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- documented public API used in customer snippets; renaming it breaks live sites.
 	$data_array = get_option( 'trackship_settings', array() );
 	unset($data_array[$key]);
 	update_option( 'trackship_settings', $data_array );
 }
 
 // Example: 'in_transit', 'border_color' , 
-function get_trackship_email_settings( $settings_group, $key, $default_value = '' ) {
+function get_trackship_email_settings( $settings_group, $key, $default_value = '' ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- documented public API used in customer snippets; renaming it breaks live sites.
 	$data_array = get_option( 'trackship_email_settings', array() );
 	return $data_array[$settings_group][$key] ?? $default_value;
 }
 
 // Example: 'in_transit', 'border_color', 'blue'
-function update_trackship_email_settings( $settings_group, $key, $value ) {
+function update_trackship_email_settings( $settings_group, $key, $value ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- documented public API used in customer snippets; renaming it breaks live sites.
 	$data_array = get_option( 'trackship_email_settings', array() );
 	$data_array[$settings_group][$key] = $value;
 	update_option( 'trackship_email_settings', $data_array );
 }
 
 // Example: 'in_transit', 'border_color'
-function delete_trackship_email_settings( $settings_group, $key ) {
+function delete_trackship_email_settings( $settings_group, $key ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- documented public API used in customer snippets; renaming it breaks live sites.
 	$data_array = get_option( 'trackship_email_settings', array() );
 	unset($data_array[$settings_group][$key]);
 	update_option( 'trackship_email_settings', $data_array );
 }
 
 if ( ! function_exists( 'zorem_tracking' ) ) {
-	function zorem_tracking() {
+	function zorem_tracking() { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- documented public API used in customer snippets; renaming it breaks live sites.
 		require_once dirname(__FILE__) . '/zorem-tracking/zorem-tracking.php';
 		$plugin_name = 'TrackShip for WooCommerce';
 		$plugin_slug = 'trackship-for-woocommerce';

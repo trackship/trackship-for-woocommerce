@@ -90,14 +90,14 @@ if ( ! class_exists( 'SMSWOO_Twilio' ) ) {
 			// WP HTTP API error like network timeout, etc
 			if ( is_wp_error( $response ) ) {
 
-				throw new Exception( $response->get_error_message() );
+				throw new Exception( esc_html( $response->get_error_message() ) );
 
 			}
 
 			// Check for proper response / body
 			if ( ! isset( $response['response'] ) || ! isset( $response['body'] ) ) {
 
-				throw new Exception( __( 'No answer', 'trackship-for-woocommerce' ) );
+				throw new Exception( esc_html( __( 'No answer', 'trackship-for-woocommerce' ) ) );
 
 			}
 
@@ -107,14 +107,14 @@ if ( ! class_exists( 'SMSWOO_Twilio' ) ) {
 
 					$response = json_decode( $response['body'], true );
 
-					throw new Exception( ( isset( $response['message'] ) ) ? $response['message'] : __( 'An error has occurred while sending the sms', 'trackship-for-woocommerce' ) );
+					throw new Exception( esc_html( ( isset( $response['message'] ) ) ? $response['message'] : __( 'An error has occurred while sending the sms', 'trackship-for-woocommerce' ) ) );
 				}
 
 				$response = json_decode( $response['body'], true );
 
 			} else {
 
-				throw new Exception( __( 'No answer code', 'trackship-for-woocommerce' ) );
+				throw new Exception( esc_html( __( 'No answer code', 'trackship-for-woocommerce' ) ) );
 
 			}
 
@@ -158,14 +158,14 @@ if ( ! class_exists( 'SMSWOO_Twilio' ) ) {
 			// WP HTTP API error like network timeout, etc
 			if ( is_wp_error( $response ) ) {
 
-				throw new Exception( $response->get_error_message() );
+				throw new Exception( esc_html( $response->get_error_message() ) );
 
 			}
 
 			// Check for proper response / body
 			if ( ! isset( $response['response'] ) || ! isset( $response['body'] ) ) {
 
-				throw new Exception( __( 'No answer', 'trackship-for-woocommerce' ) );
+				throw new Exception( esc_html( __( 'No answer', 'trackship-for-woocommerce' ) ) );
 
 			}
 			
@@ -175,12 +175,12 @@ if ( ! class_exists( 'SMSWOO_Twilio' ) ) {
 
 					$response = json_decode( $response['body'], true );
 
-					throw new Exception( ( isset( $response['message'] ) ) ? $response['message'] : __( 'An error has occurred while sending the sms', 'trackship-for-woocommerce' ) );
+					throw new Exception( esc_html( ( isset( $response['message'] ) ) ? $response['message'] : __( 'An error has occurred while sending the sms', 'trackship-for-woocommerce' ) ) );
 				}
 
 			} else {
 
-				throw new Exception( __( 'No response code', 'trackship-for-woocommerce' ) );
+				throw new Exception( esc_html( __( 'No response code', 'trackship-for-woocommerce' ) ) );
 
 			}
 

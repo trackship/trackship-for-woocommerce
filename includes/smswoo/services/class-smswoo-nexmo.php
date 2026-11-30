@@ -89,14 +89,14 @@ if ( ! class_exists( 'SMSWOO_Nexmo' ) ) {
 			// WP HTTP API error like network timeout, etc
 			if ( is_wp_error( $response ) ) {
 
-				throw new Exception( $response->get_error_message() );
+				throw new Exception( esc_html( $response->get_error_message() ) );
 
 			}
 
 			// Check for proper response / body
 			if ( ! isset( $response['response'] ) || ! isset( $response['body'] ) ) {
 
-				throw new Exception( __( 'No answer', 'trackship-for-woocommerce' ) );
+				throw new Exception( esc_html( __( 'No answer', 'trackship-for-woocommerce' ) ) );
 
 			}
 
@@ -104,7 +104,7 @@ if ( ! class_exists( 'SMSWOO_Nexmo' ) ) {
 
 			if ( 0 != $result['messages'][0]['status'] ) {
 				/* translators: %s: search for a tag */
-				throw new Exception( sprintf( __( 'An error has occurred: %s', 'trackship-for-woocommerce' ), $result['messages'][0]['error-text'] ) );
+				throw new Exception( esc_html( sprintf( __( 'An error has occurred: %s', 'trackship-for-woocommerce' ), $result['messages'][0]['error-text'] ) ) );
 
 			}
 
@@ -147,14 +147,14 @@ if ( ! class_exists( 'SMSWOO_Nexmo' ) ) {
 			// WP HTTP API error like network timeout, etc
 			if ( is_wp_error( $response ) ) {
 
-				throw new Exception( $response->get_error_message() );
+				throw new Exception( esc_html( $response->get_error_message() ) );
 
 			}
 
 			// Check for proper response / body
 			if ( ! isset( $response['response'] ) || ! isset( $response['body'] ) ) {
 
-				throw new Exception( __( 'No answer', 'trackship-for-woocommerce' ) );
+				throw new Exception( esc_html( __( 'No answer', 'trackship-for-woocommerce' ) ) );
 
 			}
 
@@ -162,7 +162,7 @@ if ( ! class_exists( 'SMSWOO_Nexmo' ) ) {
 
 			if ( 0 != $result['status'] ) {
 				/* translators: %s: search for a tag */
-				throw new Exception( sprintf( __( 'An error has occurred: %s', 'trackship-for-woocommerce' ), $result['status_message'] ) );
+				throw new Exception( esc_html( sprintf( __( 'An error has occurred: %s', 'trackship-for-woocommerce' ), $result['status_message'] ) ) );
 
 			}
 

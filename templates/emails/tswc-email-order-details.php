@@ -1,4 +1,5 @@
 <?php
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- partial included from inside a class method, so these are locals, not globals.
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -25,7 +26,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 $text_align = is_rtl() ? 'right' : 'left'; 
 $margin_side = is_rtl() ? 'left' : 'right';
 
-do_action( 'wcast_email_before_order_table', $order, $sent_to_admin, $plain_text, $email );
+do_action( 'wcast_email_before_order_table', $order, $sent_to_admin, $plain_text, $email ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- hook belongs to WooCommerce or another plugin; the name is not ours to change.
 
 $table_font_size = '';
 $kt_woomail = get_option( 'kt_woomail' );
@@ -33,12 +34,12 @@ if ( !empty($kt_woomail) && isset( $kt_woomail['font_size'] ) ) {
 	$table_font_size = 'font-size:' . $kt_woomail['font_size'] . 'px';
 }
 $shipped_product_label = get_trackship_email_settings( 'common_settings', 'shipped_product_label' );
-$shipped_product_label = apply_filters( 'ts_shipped_product_label', $shipped_product_label, $new_status );
+$shipped_product_label = apply_filters( 'ts_shipped_product_label', $shipped_product_label, $new_status ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- documented public hook; renaming it breaks customer integrations.
 $class = $ts4wc_preview ? 'hide' : '';
 ?>
 <br>
 <div class="ts4wc_shipped_products <?php echo !$wcast_show_order_details ? esc_attr($class) : ''; ?>">
-	<h2 class="shipment_email_shipped_product_label"><?php esc_html_e( $shipped_product_label ); ?></h2>
+	<h2 class="shipment_email_shipped_product_label"><?php echo esc_html( $shipped_product_label ); ?></h2>
 	<div style="margin-bottom: 20px;">
 		<table class="td" cellspacing="0" cellpadding="6" style="background-color: transparent;width: 100%; font-family: 'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif;border:0;<?php echo esc_html( $table_font_size ); ?>" border="0">
 			<tbody>
@@ -61,19 +62,19 @@ $class = $ts4wc_preview ? 'hide' : '';
 					}
 					//echo $image = $wcast_show_product_image ? $image : '';
 					?>
-					<tr class="<?php echo esc_attr( apply_filters( 'woocommerce_order_item_class', 'order_item', $item, $order ) ); ?>">
+					<tr class="<?php echo esc_attr( /* phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- hook belongs to WooCommerce or another plugin; the name is not ours to change. */ apply_filters( 'woocommerce_order_item_class', 'order_item', $item, $order ) ); ?>">
 						<td class="td ts4wc_shipped_product_image <?php echo !$wcast_show_product_image ? esc_attr($class) : ''; ?>" style="text-align:<?php echo esc_attr( $text_align ); ?>; vertical-align: middle; font-family: 'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif; word-wrap:break-word;border-left:0;border:0;border-bottom:1px solid #e0e0e0;padding: 12px 5px;width: 70px;">
-							<?php echo wp_kses_post( apply_filters( 'woocommerce_order_item_thumbnail', $image, $item ) ); ?>
+							<?php echo wp_kses_post( /* phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- hook belongs to WooCommerce or another plugin; the name is not ours to change. */ apply_filters( 'woocommerce_order_item_thumbnail', $image, $item ) ); ?>
 						</td>
 						<td class="td" style="text-align:<?php echo esc_attr( $text_align ); ?>; vertical-align: middle; font-family: 'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif; word-wrap:break-word;border-left:0;border:0;border-bottom:1px solid #e0e0e0;padding: 12px 5px;">
 							<?php 
 							$qty = $item->get_quantity();
-							echo wp_kses_post( apply_filters( 'woocommerce_order_item_name', $product_name, $item, false ) );
+							echo wp_kses_post( apply_filters( 'woocommerce_order_item_name', $product_name, $item, false ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- hook belongs to WooCommerce or another plugin; the name is not ours to change.
 							echo ' x ';
 							echo esc_html( $qty );
 							if ( !$ts4wc_preview ) {
 								// allow other plugins to add additional product information here.
-								do_action( 'woocommerce_order_item_meta_start', $item_id, $item, $order, $plain_text );
+								do_action( 'woocommerce_order_item_meta_start', $item_id, $item, $order, $plain_text ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- hook belongs to WooCommerce or another plugin; the name is not ours to change.
 						
 								wc_display_item_meta(
 									$item,
@@ -83,7 +84,7 @@ $class = $ts4wc_preview ? 'hide' : '';
 								);
 						
 								// allow other plugins to add additional product information here.
-								do_action( 'woocommerce_order_item_meta_end', $item_id, $item, $order, $plain_text );
+								do_action( 'woocommerce_order_item_meta_end', $item_id, $item, $order, $plain_text ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- hook belongs to WooCommerce or another plugin; the name is not ours to change.
 							}
 							?>
 						</td>
@@ -103,4 +104,4 @@ $class = $ts4wc_preview ? 'hide' : '';
 		}
 	</style>
 <?php } ?>
-<?php do_action( 'wcast_email_after_order_table', $order, $sent_to_admin, $plain_text, $email ); ?>
+<?php /* phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- hook belongs to WooCommerce or another plugin; the name is not ours to change. */ do_action( 'wcast_email_after_order_table', $order, $sent_to_admin, $plain_text, $email ); ?>

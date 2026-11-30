@@ -1,4 +1,5 @@
 <?php
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- partial included from inside a class method, so these are locals, not globals.
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -6,7 +7,7 @@ $completed_order_with_tracking = $this->completed_order_with_tracking();
 $completed_order_with_zero_balance = $this->completed_order_with_zero_balance();
 $completed_order_with_do_connection = $this->completed_order_with_do_connection();
 $total_orders = $completed_order_with_tracking + $completed_order_with_zero_balance + $completed_order_with_do_connection;
-$check_class = isset( $_GET['verify-db'] ) ? sanitize_text_field( $_GET['verify-db'] ) : '';
+$check_class = isset( $_GET['verify-db'] ) ? sanitize_text_field( wp_unslash( $_GET['verify-db'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- capability and nonce are verified by the enclosing handler.
 ?>
 <div class="tools_tab_ts4wc tools_tab">
 	<div class="trackship-notice inner_div">

@@ -1,4 +1,5 @@
 <?php
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- partial included from inside a class method, so these are locals, not globals.
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -6,14 +7,14 @@ $date_format = get_option( 'date_format' ) ? get_option( 'date_format' ) : 'F j,
 $time_format = get_option( 'time_format' ) ? get_option( 'time_format' ) : 'g:i a';
 
 $class = 1 == $hide_tracking_events ? 'checked' : '';
-$fronted = isset( $_POST['fronted'] ) ? sanitize_text_field($_POST['fronted']) : '';
+$fronted = isset( $_POST['fronted'] ) ? sanitize_text_field(wp_unslash( $_POST['fronted'] )) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- public tracking lookup; nothing is written.
 $tab_array = [];
 $labels_name = array(
 	'tracking_progress_label' => __( 'Shipment Progress', 'trackship-for-woocommerce' ),
-	'items_label' => apply_filters( 'tracking_page_products_tab', __( 'Items in this shipment', 'trackship-for-woocommerce' ) ),
+	'items_label' => apply_filters( 'tracking_page_products_tab', __( 'Items in this shipment', 'trackship-for-woocommerce' ) ), // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- documented public hook; renaming it breaks customer integrations.
 	'notifications_label' => __( 'Notifications', 'trackship-for-woocommerce' ),
 );
-$labels_name = apply_filters( 'tracking_page_tab_label', $labels_name );
+$labels_name = apply_filters( 'tracking_page_tab_label', $labels_name ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- documented public hook; renaming it breaks customer integrations.
 if ( 1 != $hide_tracking_events ) {
 	$tab_array[ 'tracking_events_details' ] = array(
 		'label'	=> $labels_name['tracking_progress_label'],
@@ -36,7 +37,7 @@ if ( ( !is_admin() && get_trackship_settings( 'enable_email_widget' ) ) || ( 'ye
 
 <div class="tracking_event_tab_view">
 	<?php if ( isset( $tab_array['tracking_events_details'] ) ) { ?>
-		<div data-label="tracking_events_details" class="heading_panel tracking_detail_label <?php isset($tab_array['tracking_events_details']['class']) ? esc_attr_e($tab_array['tracking_events_details']['class']) : ''; ?>">
+		<div data-label="tracking_events_details" class="heading_panel tracking_detail_label <?php echo isset($tab_array['tracking_events_details']['class']) ? esc_attr($tab_array['tracking_events_details']['class']) : ''; ?>">
 			<?php echo esc_html( $tab_array['tracking_events_details']['label'] ); ?>
 			<span class="accordian-arrow ts-right"></span>
 		</div>
@@ -46,7 +47,7 @@ if ( ( !is_admin() && get_trackship_settings( 'enable_email_widget' ) ) || ( 'ye
 		if ( empty( $trackind_detail_by_status_rev ) ) {
 			$pending_message = __( 'Tracking information is not available, please try again later.', 'trackship-for-woocommerce' );
 			?>
-			<p class="pending_message"><?php esc_html_e( apply_filters( 'trackship_pending_status_message', $pending_message, $tracker->ep_status ) ); ?></p>
+			<p class="pending_message"><?php echo esc_html( apply_filters( 'trackship_pending_status_message', $pending_message, $tracker->ep_status ) ); ?></p>
 		<?php } else { ?>
 			<?php if ( 2 == $hide_tracking_events || is_wc_endpoint_url( 'order-received' ) ) { ?>
 				<?php if ( !empty( $tracking_details_by_date ) ) { ?>
@@ -223,14 +224,14 @@ if ( ( !is_admin() && get_trackship_settings( 'enable_email_widget' ) ) || ( 'ye
 		<?php } ?>
 	</div>
 	<?php if ( isset( $tab_array['product_details'] ) ) { ?>
-		<div data-label="product_details" class="heading_panel <?php isset($tab_array['product_details']['class']) ? esc_attr_e($tab_array['product_details']['class']) : ''; ?>">
+		<div data-label="product_details" class="heading_panel <?php echo isset($tab_array['product_details']['class']) ? esc_attr($tab_array['product_details']['class']) : ''; ?>">
 			<?php echo esc_html( $tab_array['product_details']['label'] ); ?>
 			<span class="accordian-arrow ts-right"></span>
 		</div>
 		<div class="content_panel product_details"><?php $this->get_products_detail_in_shipment( $order_id, $tracker, $tracking_provider, $tracking_number ); ?></div>
 	<?php } ?>
 	<?php if ( isset( $tab_array['shipment_status_notifications'] ) ) { ?>
-		<div data-label="shipment_status_notifications" class="heading_panel <?php isset($tab_array['shipment_status_notifications']['class']) ? esc_attr_e($tab_array['shipment_status_notifications']['class']) : ''; ?>">
+		<div data-label="shipment_status_notifications" class="heading_panel <?php echo isset($tab_array['shipment_status_notifications']['class']) ? esc_attr($tab_array['shipment_status_notifications']['class']) : ''; ?>">
 			<?php echo esc_html( $tab_array['shipment_status_notifications']['label'] ); ?>
 			<span class="accordian-arrow ts-right"></span>
 		</div>

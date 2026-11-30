@@ -3,7 +3,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-class TSWC_SMSWoo_SMS_Notification {
+class TSWC_SMSWoo_SMS_Notification { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- class name already carries a plugin prefix; renaming it breaks any code referencing it.
 	
 	private static $instance;
 	

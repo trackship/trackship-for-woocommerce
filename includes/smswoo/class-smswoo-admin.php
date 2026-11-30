@@ -3,7 +3,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-class TSWC_SMSWoo_Admin {
+class TSWC_SMSWoo_Admin { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- class name already carries a plugin prefix; renaming it breaks any code referencing it.
 	
 	/**
 	 * Instance of this class.
@@ -344,14 +344,14 @@ class TSWC_SMSWoo_Admin {
 				'class'		=> 'smswoo_sms_provider smswoo_fast2sms_sms_provider',
 			),
 			'smswoo_msg91_authkey' => array(
-				'title'		=> __( 'Authentication Key', 'smswoo' ),
+				'title'		=> __( 'Authentication Key', 'trackship-for-woocommerce' ),
 				'type'		=> 'text',
 				'show'		=> true,
 				'id'		=> 'smswoo_msg91_authkey',
 				'class'		=> 'smswoo_sms_provider smswoo_msg91_sms_provider',
 			),
 			'smswoo_msg91_dlt' => array(
-				'title'		=> __( 'Use DLT Template id', 'smswoo' ),
+				'title'		=> __( 'Use DLT Template id', 'trackship-for-woocommerce' ),
 				'type'		=> 'checkbox',
 				'show'		=> true,
 				'id'		=> 'smswoo_msg91_dlt',
@@ -408,23 +408,23 @@ class TSWC_SMSWoo_Admin {
 		foreach ( $data as $key => $val ) {
 			if ( isset( $_POST[ $val['id'] ] ) ) {
 				
-				update_option( $val['id'], wp_unslash( sanitize_textarea_field( $_POST[ $val['id'] ] ) ) );
+				update_option( $val['id'], wp_unslash( sanitize_textarea_field( wp_unslash( $_POST[ $val['id'] ] ) ) ) );
 				
 				$enabled_customer = $val['id'] . '_enabled_customer';
 				$templete_id = $val['id'] . '_templete_id';
 				$template_var = $val['id'] . '_template_var';
 				$template_lang = $val['id'] . '_template_lang';
 				
-				update_option( $enabled_customer, isset($_POST[ $enabled_customer ]) ? wc_clean($_POST[ $enabled_customer ]) : '' );
-				update_option( $templete_id, isset($_POST[ $templete_id ]) ? wc_clean($_POST[ $templete_id ]) : '' );
-				update_option( $template_var, isset($_POST[ $template_var ]) ? wc_clean($_POST[ $template_var ]) : '' );
-				update_option( $template_lang, isset($_POST[ $template_lang ]) ? wc_clean($_POST[ $template_lang ]) : '' );
+				update_option( $enabled_customer, isset($_POST[ $enabled_customer ]) ? wc_clean(wp_unslash( $_POST[ $enabled_customer ] )) : '' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wc_clean() is WooCommerce's recursive sanitiser.
+				update_option( $templete_id, isset($_POST[ $templete_id ]) ? wc_clean(wp_unslash( $_POST[ $templete_id ] )) : '' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wc_clean() is WooCommerce's recursive sanitiser.
+				update_option( $template_var, isset($_POST[ $template_var ]) ? wc_clean(wp_unslash( $_POST[ $template_var ] )) : '' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wc_clean() is WooCommerce's recursive sanitiser.
+				update_option( $template_lang, isset($_POST[ $template_lang ]) ? wc_clean(wp_unslash( $_POST[ $template_lang ] )) : '' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wc_clean() is WooCommerce's recursive sanitiser.
 			}
 		}
 		
 		if ( isset($_POST[ 'smswoo_sms_provider' ]) && 'smswoo_clicksend' == $_POST[ 'smswoo_sms_provider' ] ) {
-			$clicksend_username = isset($_POST[ 'smswoo_clicksend_username' ]) ? wc_clean($_POST[ 'smswoo_clicksend_username' ]) : '';
-			$clicksend_key = isset($_POST[ 'smswoo_clicksend_key' ]) ? wc_clean($_POST[ 'smswoo_clicksend_key' ]) : '';
+			$clicksend_username = isset($_POST[ 'smswoo_clicksend_username' ]) ? wc_clean(wp_unslash( $_POST[ 'smswoo_clicksend_username' ] )) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wc_clean() is WooCommerce's recursive sanitiser.
+			$clicksend_key = isset($_POST[ 'smswoo_clicksend_key' ]) ? wc_clean(wp_unslash( $_POST[ 'smswoo_clicksend_key' ] )) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wc_clean() is WooCommerce's recursive sanitiser.
 			$args = array(
 				'headers' => array(
 					'Authorization' => 'Basic ' . base64_encode( $clicksend_username . ':' . $clicksend_key ),
@@ -441,7 +441,7 @@ class TSWC_SMSWoo_Admin {
 		$data = $this->get_sms_provider_data();
 		foreach ( $data as $key => $val ) {
 			if ( isset( $_POST[ $key ] ) ) {
-				update_option( $key, wc_clean($_POST[ $key ]) );
+				update_option( $key, wc_clean(wp_unslash( $_POST[ $key ] )) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wc_clean() is WooCommerce's recursive sanitiser.
 			}
 		}
 		
@@ -453,7 +453,7 @@ class TSWC_SMSWoo_Admin {
 	*/
 	public function update_all_shipment_status_sms_delivered () {
 		check_ajax_referer( 'all_shipment_delivered', 'security' );
-		$all_status = isset( $_POST['sms_delivered'] ) ? wc_clean( $_POST['sms_delivered'] ) : '';
+		$all_status = isset( $_POST['sms_delivered'] ) ? wc_clean( wp_unslash( $_POST['sms_delivered'] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wc_clean() is WooCommerce's recursive sanitiser.
 		update_option( 'all-shipment-status-sms-delivered', $all_status );
 		exit;
 	}

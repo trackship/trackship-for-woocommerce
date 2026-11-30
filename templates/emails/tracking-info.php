@@ -1,4 +1,5 @@
 <?php
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- partial included from inside a class method, so these are locals, not globals.
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -29,7 +30,7 @@ if ( $tracking_items ) :
 				$ship_status = $new_status;
 				$tracking_link = $tracking_item['tracking_page_link'] ? $tracking_item['tracking_page_link'] : $tracking_item['formatted_tracking_link'];
 				$show_trackship_branding = get_trackship_email_settings( 'common_settings', 'show_trackship_branding', 1 );
-				do_action( 'before_tracking_widget_email', $tracking_item, $order_id );
+				do_action( 'before_tracking_widget_email', $tracking_item, $order_id ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- documented public hook; renaming it breaks customer integrations.
 				?>
 				<div class="tracking_index display-table">
 					<div class="tracking_widget_email">
@@ -38,12 +39,12 @@ if ( $tracking_items ) :
 								<div class="shipment_status <?php echo esc_html( $ship_status ); ?>">
 									<?php
 									echo '<span class="' . esc_html( $ship_status ) . '">';
-									esc_html_e( apply_filters( 'trackship_status_filter', $ship_status ) );
+									echo esc_html( apply_filters( 'trackship_status_filter', $ship_status ) );
 									echo '</span>';
 									?>
 								</div>
 								<?php
-								$show_est_delivery_date = apply_filters( 'show_est_delivery_date', true, $tracking_item['formatted_tracking_provider'] );
+								$show_est_delivery_date = apply_filters( 'show_est_delivery_date', true, $tracking_item['formatted_tracking_provider'] ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- documented public hook; renaming it breaks customer integrations.
 								$est_delivery_date = isset($shipment_row->est_delivery_date) ? $shipment_row->est_delivery_date : '';
 								if ( $est_delivery_date && $show_est_delivery_date ) {
 									echo '<p style="margin: 0;"><span class="est_delivery_date">';
@@ -94,7 +95,7 @@ if ( $tracking_items ) :
 						}
 						if ( 'delivered' != $ship_status ) {
 							?>
-							<div class="tracking_widget_track_button" style="float:right;"><a href="<?php echo esc_url( $tracking_link ); ?>" class="track_your_order"><?php esc_html_e( $track_button_Text ); ?></a></div>
+							<div class="tracking_widget_track_button" style="float:right;"><a href="<?php echo esc_url( $tracking_link ); ?>" class="track_your_order"><?php echo esc_html( $track_button_Text ); ?></a></div>
 							<div style="clear: both;display: block;"></div>
 						<?php } ?>
 					</div>
@@ -175,4 +176,4 @@ endif;
 /*
 *
 */
-do_action( 'after_tracking_widget_email', $order_id, $new_status );
+do_action( 'after_tracking_widget_email', $order_id, $new_status ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- documented public hook; renaming it breaks customer integrations.

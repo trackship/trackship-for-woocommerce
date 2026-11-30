@@ -3,7 +3,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-class WOO_Klaviyo_TS4WC {
+class WOO_Klaviyo_TS4WC { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- class name already carries a plugin prefix; renaming it breaks any code referencing it.
 
 	/**
 	 * Instance of this class.
@@ -143,7 +143,7 @@ class WOO_Klaviyo_TS4WC {
 			)
 		);
 
-		if ( apply_filters( 'exclude_klaviyo_phone', false ) ) {
+		if ( apply_filters( 'exclude_klaviyo_phone', false ) ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- documented public hook; renaming it breaks customer integrations.
 			unset( $body['data']['attributes']['profile']['data']['attributes']['phone_number'] );
 		}
 
@@ -160,7 +160,7 @@ class WOO_Klaviyo_TS4WC {
 		// Example API call on integrately
 		$response = wp_remote_post( $url, $args );
 
-		$content = print_r($response, true);
+		$content = is_wp_error( $response ) ? $response->get_error_message() : wp_json_encode( $response );
 		$context = array( 'source' => 'trackship-klaviyo-response' );
 		$logger->info( "Response \n" . $content . "\n", $context );
 

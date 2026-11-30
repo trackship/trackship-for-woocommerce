@@ -1,4 +1,5 @@
 <?php
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- partial included from inside a class method, so these are locals, not globals.
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -32,7 +33,7 @@ $class = $ts4wc_preview ? 'hide' : '';
 	if ( !empty($shipping) ) { 
 		$shipping_address_label = get_trackship_email_settings( 'common_settings', 'shipping_address_label' );
 		?>
-		<h2 class="shipment_email_shipping_address_label"><?php esc_html_e( $shipping_address_label ); ?></h2>
+		<h2 class="shipment_email_shipping_address_label"><?php echo esc_html( $shipping_address_label ); ?></h2>
 		<address class="address address-td" ><?php echo wp_kses_post( $shipping ); ?></address>
 	<?php } ?>
 </div>

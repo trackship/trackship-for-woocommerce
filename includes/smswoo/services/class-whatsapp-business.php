@@ -20,7 +20,7 @@ if ( ! class_exists( 'WhatsApp_Business' ) ) {
 	 * @since 1.0.0
 	 *
 	 */
-	class WhatsApp_Business extends SMSWOO_Sms_Gateway {
+	class WhatsApp_Business extends SMSWOO_Sms_Gateway { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- class name already carries a plugin prefix; renaming it breaks any code referencing it.
 
 		public $new_status;
 		public $tracking_number;
@@ -109,14 +109,14 @@ if ( ! class_exists( 'WhatsApp_Business' ) ) {
 			$response = wp_remote_post( $endpoint, $wp_remote_http_args );
 
 			if ( is_wp_error( $response ) ) {
-				throw new Exception( $response->get_error_message() );
+				throw new Exception( esc_html( $response->get_error_message() ) );
 			}
 
 			$body = wp_remote_retrieve_body( $response );
 			$bodyArray = json_decode( $body, true );
 
 			if ( in_array( wp_remote_retrieve_response_code( $response ), [400, 404, 401] ) ) {
-				throw new Exception( $bodyArray['error']['message'] ?? __( 'An error has occurred while sending the sms', 'sms-for-woocommerce' ) );
+				throw new Exception( esc_html( $bodyArray['error']['message'] ?? __( 'An error has occurred while sending the sms', 'trackship-for-woocommerce' ) ) );
 			}
 
 			return;

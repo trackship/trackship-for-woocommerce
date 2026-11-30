@@ -365,7 +365,7 @@ class Trackship_Abilities {
 
 	public function exec_list_providers( $input ) {
 		global $wpdb;
-		$rows = $wpdb->get_results( "SELECT provider_name, ts_slug FROM {$wpdb->prefix}trackship_shipping_provider ORDER BY provider_name ASC", ARRAY_A );
+		$rows = $wpdb->get_results( "SELECT provider_name, ts_slug FROM {$wpdb->prefix}trackship_shipping_provider ORDER BY provider_name ASC", ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 		return array( 'items' => $rows ? $rows : array() );
 	}
 
@@ -449,7 +449,7 @@ class Trackship_Abilities {
 		$tracking_number = isset( $input['tracking_number'] ) ? sanitize_text_field( $input['tracking_number'] ) : '';
 
 		if ( $shipment_id ) {
-			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT id, order_id, tracking_number FROM {$wpdb->prefix}trackship_shipment WHERE id = %d", $shipment_id ) );
+			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT id, order_id, tracking_number FROM {$wpdb->prefix}trackship_shipment WHERE id = %d", $shipment_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 		} elseif ( $order_id ) {
 			$sql = "SELECT id, order_id, tracking_number FROM {$wpdb->prefix}trackship_shipment WHERE order_id = %d";
 			$params = array( $order_id );
@@ -457,7 +457,7 @@ class Trackship_Abilities {
 				$sql .= ' AND tracking_number = %s';
 				$params[] = $tracking_number;
 			}
-			$rows = $wpdb->get_results( $wpdb->prepare( $sql . ' ORDER BY id DESC', ...$params ) );
+			$rows = $wpdb->get_results( $wpdb->prepare( $sql . ' ORDER BY id DESC', ...$params ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the fragment is assembled from placeholder literals only; the values arrive through $params; the plugin's own tables have no WP API; the placeholders are inside the fragment passed as the query.
 		} else {
 			return new WP_Error( 'no_shipment', __( 'Provide shipment_id, or order_id (with tracking_number if the order has several shipments).', 'trackship-for-woocommerce' ), array( 'status' => 400 ) );
 		}

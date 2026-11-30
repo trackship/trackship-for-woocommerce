@@ -1,3 +1,8 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+?>
 <style> 
 	html, body {
 		background-color: #f7f7f7 !important;
@@ -86,7 +91,7 @@
 			<div class="tracking_widget_tracking_events_section">
 				<div class="enhanced_overview enhanced_tracking_details enhanced_overview_1">
 					<div class="heading_shipment_status <?php echo esc_html($status); ?>">
-						<?php esc_html_e( apply_filters( 'trackship_status_filter', $status ) ); ?>
+						<?php echo esc_html( apply_filters( 'trackship_status_filter', $status ) ); ?>
 					</div>
 					<div class="tracking_detail shipped <?php echo esc_html($status); ?>">
 						<strong>October 1, 2020</strong>

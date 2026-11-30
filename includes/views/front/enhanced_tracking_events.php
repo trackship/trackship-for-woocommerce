@@ -1,4 +1,5 @@
 <?php
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- partial included from inside a class method, so these are locals, not globals.
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -19,7 +20,7 @@ $time_format = get_option( 'time_format' ) ? get_option( 'time_format' ) : 'g:i 
 			} else {
 				$message = isset( $trackind_detail_by_status_rev[0]->message ) ? $trackind_detail_by_status_rev[0]->message : '';
 				$tracker_status = str_contains( $message, 'Delivered, Parcel Locker') ? 'Delivered, Parcel Locker' : $row->shipment_status;
-				esc_html_e( apply_filters( 'trackship_status_filter', $tracker_status ) );
+				echo esc_html( apply_filters( 'trackship_status_filter', $tracker_status ) );
 			}
 			?>
 		</div>
@@ -40,7 +41,7 @@ $time_format = get_option( 'time_format' ) ? get_option( 'time_format' ) : 'g:i 
 				<div>
 					<?php
 					$pending_message = __( 'Tracking is still not yet available for this shipment, please try again later.', 'trackship-for-woocommerce' );
-					esc_html_e( apply_filters( 'trackship_pending_status_message', $pending_message, $row->shipment_status ) );
+					echo esc_html( apply_filters( 'trackship_pending_status_message', $pending_message, $row->shipment_status ) );
 				echo '</div>';
 			}
 			?>

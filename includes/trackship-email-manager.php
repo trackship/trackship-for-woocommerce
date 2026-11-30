@@ -2,7 +2,7 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
-class WC_TrackShip_Email_Manager {
+class WC_TrackShip_Email_Manager { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- class name already carries a plugin prefix; renaming it breaks any code referencing it.
 
 	private static $instance;
 	public $order;
@@ -66,12 +66,12 @@ class WC_TrackShip_Email_Manager {
 		if ( $enable && $for_amazon_order && '0' != $receive_email && $email_address ) {
 			$email_to[] = $email_address;
 		}
-		$email_to = apply_filters( 'add_multiple_emails_to_shipment_email', $email_to, $new_status );
+		$email_to = apply_filters( 'add_multiple_emails_to_shipment_email', $email_to, $new_status ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- documented public hook; renaming it breaks customer integrations.
 
 		$logger = wc_get_logger();
 		if ( !$email_to ) {
 			$arg['status_msg'] = 'Empty recipient';
-			$logger->info( print_r($arg, true), array( 'source' => 'trackship_email_log' ) );
+			$logger->info( wp_json_encode($arg), array( 'source' => 'trackship_email_log' ) );
 			return;
 		}
 		
@@ -80,7 +80,7 @@ class WC_TrackShip_Email_Manager {
 			$all_delivered = trackship_for_woocommerce()->ts_actions->is_all_shipments_delivered( $order_id );
 			
 			if ( $toggle && !$all_delivered ) {
-				$logger->info( print_r($arg, true), array( 'source' => 'trackship_email_log' ) );
+				$logger->info( wp_json_encode($arg), array( 'source' => 'trackship_email_log' ) );
 				return;
 			}
 		}
@@ -207,7 +207,7 @@ class WC_TrackShip_Email_Manager {
 	
 			$logger = wc_get_logger();
 			if ( ! $enable || 'available_for_pickup' != $shipment_row->shipment_status ) {
-				$logger->info( print_r($arg, true), array( 'source' => 'trackship_email_log' ) );
+				$logger->info( wp_json_encode($arg), array( 'source' => 'trackship_email_log' ) );
 				return;
 			}
 	
@@ -220,7 +220,7 @@ class WC_TrackShip_Email_Manager {
 
 			$email_to = [];
 			$email_to[] = $order ? $order->get_billing_email() : '';
-			$email_to = apply_filters( 'add_multiple_emails_to_shipment_email', $email_to, $new_status );
+			$email_to = apply_filters( 'add_multiple_emails_to_shipment_email', $email_to, $new_status ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- documented public hook; renaming it breaks customer integrations.
 	
 			$email_subject = get_trackship_email_settings( 'pickup_reminder', 'subject' );
 			$email_heading = get_trackship_email_settings( 'pickup_reminder', 'heading' );
@@ -350,7 +350,7 @@ class WC_TrackShip_Email_Manager {
 			);
 		}
 
-		$show_est_delivery_date = apply_filters( 'show_est_delivery_date', true, $row->shipping_provider );
+		$show_est_delivery_date = apply_filters( 'show_est_delivery_date', true, $row->shipping_provider ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- documented public hook; renaming it breaks customer integrations.
 		if ( ! empty( $row->est_delivery_date ) && $show_est_delivery_date ) {
 			$raw_date = trim( (string) $row->est_delivery_date );
 			// Gmail rejects a bare date, so a date with no time becomes the end of that day
@@ -491,7 +491,7 @@ class WC_TrackShip_Email_Manager {
 
 		// the filter the tracking page uses as well, so a shipment that carries only part of
 		// the order lists only those items here too
-		$products = apply_filters( 'tracking_widget_product_array', $products, $order_id, $row, $row->shipping_provider, $tracking_item['tracking_number'] );
+		$products = apply_filters( 'tracking_widget_product_array', $products, $order_id, $row, $row->shipping_provider, $tracking_item['tracking_number'] ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- documented public hook; renaming it breaks customer integrations.
 		if ( empty( $products ) ) {
 			return array();
 		}
@@ -699,7 +699,7 @@ class WC_TrackShip_Email_Manager {
 	}
 }
 
-function WC_TrackShip_Email_Manager() {
+function WC_TrackShip_Email_Manager() { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- documented public API used in customer snippets; renaming it breaks live sites.
 	static $instance;
 
 	if ( ! isset( $instance ) ) {

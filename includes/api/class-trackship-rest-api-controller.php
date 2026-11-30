@@ -152,13 +152,13 @@ class TrackShip_REST_API_Controller extends WC_REST_Controller {
 		$database_version = wc_get_server_database_version();
 
 		global $wpdb;
-		$shipment_structure = $wpdb->get_results("DESCRIBE {$wpdb->prefix}trackship_shipment");
-		$shipment_meta_structure = $wpdb->get_results("DESCRIBE {$wpdb->prefix}trackship_shipment_meta");
-		$shipping_provider_structure = $wpdb->get_results("DESCRIBE {$wpdb->prefix}trackship_shipping_provider");
+		$shipment_structure = $wpdb->get_results("DESCRIBE {$wpdb->prefix}trackship_shipment"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
+		$shipment_meta_structure = $wpdb->get_results("DESCRIBE {$wpdb->prefix}trackship_shipment_meta"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
+		$shipping_provider_structure = $wpdb->get_results("DESCRIBE {$wpdb->prefix}trackship_shipping_provider"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 
 		$server_info = array(
 			'phpversion' => PHP_VERSION,
-			'SERVER_SOFTWARE' => isset($_SERVER['SERVER_SOFTWARE']) ? sanitize_text_field($_SERVER['SERVER_SOFTWARE']) : '',
+			'SERVER_SOFTWARE' => isset($_SERVER['SERVER_SOFTWARE']) ? sanitize_text_field(wp_unslash( $_SERVER['SERVER_SOFTWARE'] )) : '',
 			'mysql_version' => $database_version['number'],
 			'shipment_count' => $shipment_structure ? count($shipment_structure) : 0,
 			'shipment_meta_count' => $shipment_meta_structure ? count($shipment_meta_structure) : 0,
@@ -168,7 +168,7 @@ class TrackShip_REST_API_Controller extends WC_REST_Controller {
 			'trackship_shipping_provider' => $shipping_provider_structure ? $shipping_provider_structure : 'Table does not exist',
 		);
 
-		$REQUEST_TIME_FLOAT = isset($_SERVER['REQUEST_TIME_FLOAT']) ? sanitize_text_field($_SERVER['REQUEST_TIME_FLOAT']) : 0.0;
+		$REQUEST_TIME_FLOAT = isset($_SERVER['REQUEST_TIME_FLOAT']) ? sanitize_text_field(wp_unslash( $_SERVER['REQUEST_TIME_FLOAT'] )) : 0.0;
 		$data = array(
 			'status'		=> 'installed',
 			'plugin'		=> $plugin,
@@ -275,7 +275,7 @@ class TrackShip_REST_API_Controller extends WC_REST_Controller {
 				}
 
 				// hook for send data to paypal in AST PRO
-				do_action( 'ast_trigger_ts_status_change', $order_id, $previous_status, $tracking_event_status, $tracking_item, [] );
+				do_action( 'ast_trigger_ts_status_change', $order_id, $previous_status, $tracking_event_status, $tracking_item, [] ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- hook belongs to WooCommerce or another plugin; the name is not ours to change.
 
 				do_action( 'trackship_shipment_status_trigger', $order_id, $previous_status, $tracking_event_status, $tracking_number );
 			}
@@ -284,7 +284,7 @@ class TrackShip_REST_API_Controller extends WC_REST_Controller {
 		
 		$trackship->check_tracking_delivered( $order_id );
 		
-		$REQUEST_TIME_FLOAT = isset($_SERVER['REQUEST_TIME_FLOAT']) ? sanitize_text_field($_SERVER['REQUEST_TIME_FLOAT']) : 0.0;
+		$REQUEST_TIME_FLOAT = isset($_SERVER['REQUEST_TIME_FLOAT']) ? sanitize_text_field(wp_unslash( $_SERVER['REQUEST_TIME_FLOAT'] )) : 0.0;
 		$data = array(
 			'status' => 'success',
 			'code_exec_time'=> microtime(true) - $REQUEST_TIME_FLOAT,

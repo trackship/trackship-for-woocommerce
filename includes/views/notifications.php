@@ -1,4 +1,5 @@
 <?php
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- partial included from inside a class method, so these are locals, not globals.
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -6,7 +7,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 <div class="outer_form_table ts_notifications_outer_table">
 	<?php
 	$late_shipments_email_enable = get_trackship_settings( 'late_shipments_email_enable' );
-	$tab_type = isset( $_GET['tab'] ) ? sanitize_text_field($_GET['tab']) : ''; 
+	$tab_type = isset( $_GET['tab'] ) ? sanitize_text_field(wp_unslash( $_GET['tab'] )) : '';  // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- capability and nonce are verified by the enclosing handler.
 	
 	$ts_notifications = $this->trackship_shipment_status_notifications_data();
 	?>
@@ -87,7 +88,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<?php } ?>
 			</tbody>
 		</table>
-		<?php do_action( 'after_shipment_status_email_notifications' ); ?>
+		<?php /* phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- documented public hook; renaming it breaks customer integrations. */ do_action( 'after_shipment_status_email_notifications' ); ?>
 	</section>
 	<section class="inner_tab_section shipment-status-late-email-section">
 		<div class="heading_panel">
@@ -152,6 +153,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<?php if ( ! function_exists( 'SMSWOO' ) && in_array( get_option( 'user_plan' ), array( 'Complimentary 100', 'Complimentary 150', 'Free 20', 'No active plan', 'Trial Ended' ) ) ) { ?>
 			<input type="hidden" class="disable_pro" name="disable_pro" value="disable_pro">
 		<?php } ?>
-		<?php do_action( 'shipment_status_sms_section' ); ?>
+		<?php /* phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- documented public hook; renaming it breaks customer integrations. */ do_action( 'shipment_status_sms_section' ); ?>
 	</section>
 </div>
