@@ -307,7 +307,7 @@ class WC_TrackShip_Admin_Notice { // phpcs:ignore WordPress.NamingConventions.Pr
 	* Display admin notice to promote WC Fulfillments
 	*/
 	public function trackship_fulfillments_notice () {
-		if ( get_trackship_settings( 'ts_fulfillments_ignore', '') || WC_VERSION < '10.2' ) {
+		if ( get_trackship_settings( 'ts_fulfillments_ignore', '') || version_compare( WC_VERSION, '10.2', '<' ) ) {
 			return;
 		}
 		$nonce = wp_create_nonce('ts_dismiss_notice');

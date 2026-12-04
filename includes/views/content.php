@@ -42,7 +42,7 @@ $menu_tab = isset( $_GET[ 'tab' ] ) ? sanitize_text_field( wp_unslash( $_GET[ 't
 				),
 			);
 
-			if ( WC_VERSION < '10.2' ) {
+			if ( version_compare( WC_VERSION, '10.2', '<' ) ) {
 				unset( $array['setup'] ); // Remove Setup tab if WooCommerce version is less than 10.2
 			}
 

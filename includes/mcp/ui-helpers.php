@@ -16,6 +16,23 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+if ( ! function_exists( 'trackship_mcp_woo_mcp_removed' ) ) {
+	/**
+	 * Whether this WooCommerce no longer has an MCP route of its own.
+	 *
+	 * WooCommerce removed /wp-json/woocommerce/mcp in 11.3.0, along with its key
+	 * authentication and its REST-derived tools; the route still answers, but only with a
+	 * 410 and an explanation. Removed and switched off need different words on screen --
+	 * one is a thing the merchant can turn back on, the other is not -- so they are asked
+	 * as different questions here.
+	 *
+	 * @return bool
+	 */
+	function trackship_mcp_woo_mcp_removed() {
+		return defined( 'WC_VERSION' ) && version_compare( WC_VERSION, '11.3.0', '>=' );
+	}
+}
+
 if ( ! function_exists( 'trackship_mcp_woo_mcp_active' ) ) {
 	/**
 	 * Whether WooCommerce's own MCP feature is switched on for this store.
@@ -25,6 +42,12 @@ if ( ! function_exists( 'trackship_mcp_woo_mcp_active' ) ) {
 	function trackship_mcp_woo_mcp_active() {
 		// Asked directly: whether WooCommerce's own MCP feature is on is a fact about the store.
 		if ( ! function_exists( 'wp_register_ability' ) ) {
+			return false;
+		}
+
+		// Nothing left to ask from 11.3.0 on. The feature is deprecated and pinned to false,
+		// so putting the question to FeaturesUtil logs a deprecation notice to be told no.
+		if ( trackship_mcp_woo_mcp_removed() ) {
 			return false;
 		}
 
@@ -931,16 +954,23 @@ if ( ! function_exists( 'trackship_mcp_render_woo_mcp' ) ) {
 	 * pastes a store-wide credential somewhere it should not go.
 	 *
 	 * @param array $args {
-	 * @type string $status_note Shown only when WooCommerce MCP is switched off.
+	 * @type string $status_note Shown only when WooCommerce's own MCP route is unavailable.
 	 * @type string $key_sub Under the Connection key heading.
 	 * @type string $scope_note What a WooCommerce key opens, compared with the link.
 	 * }
 	 * @return void
 	 */
 	function trackship_mcp_render_woo_mcp( $args = array() ) {
+		// Decided before the defaults, because the note and the link below both turn on it:
+		// sending someone to the features screen to switch on a feature WooCommerce deleted
+		// is worse than saying nothing, since they will go and look for it.
+		$woo_removed = trackship_mcp_woo_mcp_removed();
+
 		$args = array_merge(
 			array(
-				'status_note' => __( 'WooCommerce MCP is switched off in WooCommerce, so this route is not answering at all. Your own link is unaffected.', 'trackship-for-woocommerce' ),
+				'status_note' => $woo_removed
+					? __( 'WooCommerce removed its own MCP route in WooCommerce 11.3, so there is nothing to connect to here. Your own link is unaffected.', 'trackship-for-woocommerce' )
+					: __( 'WooCommerce MCP is switched off in WooCommerce, so this route is not answering at all. Your own link is unaffected.', 'trackship-for-woocommerce' ),
 				'key_sub' => __( 'Only needed if you connect through WooCommerce MCP instead of your own link.', 'trackship-for-woocommerce' ),
 				'scope_note' => __( 'A WooCommerce key opens the whole store — orders, products, customers — because the key belongs to WooCommerce and cannot be narrowed. Your own link reaches only what this plugin adds.', 'trackship-for-woocommerce' ),
 				'tools_sub' => __( 'Everything an assistant can reach through WooCommerce MCP — WooCommerce\'s own tools, plus the ones this plugin adds.', 'trackship-for-woocommerce' ),
@@ -981,11 +1011,13 @@ if ( ! function_exists( 'trackship_mcp_render_woo_mcp' ) ) {
 				<div class="trackship-mcp-row">
 					<div class="trackship-mcp-row__head">
 						<p class="trackship-mcp-row__hint"><?php echo esc_html( $args['status_note'] ); ?></p>
-						<p class="trackship-mcp-row__hint">
-							<a class="ptw_a" href="<?php echo esc_url( admin_url( 'admin.php?page=wc-settings&tab=advanced&section=features' ) ); ?>">
-								<?php esc_html_e( 'Open WooCommerce feature settings', 'trackship-for-woocommerce' ); ?>
-							</a>
-						</p>
+						<?php if ( ! $woo_removed ) : ?>
+							<p class="trackship-mcp-row__hint">
+								<a class="ptw_a" href="<?php echo esc_url( admin_url( 'admin.php?page=wc-settings&tab=advanced&section=features' ) ); ?>">
+									<?php esc_html_e( 'Open WooCommerce feature settings', 'trackship-for-woocommerce' ); ?>
+								</a>
+							</p>
+						<?php endif; ?>
 					</div>
 				</div>
 			</div>

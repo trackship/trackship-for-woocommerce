@@ -406,7 +406,7 @@ class Trackship_For_Woocommerce {
 	 * @return bool
 	*/
 	public function is_active_fulfillments() {
-		return 'yes' == get_option('woocommerce_feature_fulfillments_enabled') && WC_VERSION >= '10.2' ? true : false;
+		return 'yes' == get_option('woocommerce_feature_fulfillments_enabled') && version_compare( WC_VERSION, '10.2', '>=' ) ? true : false;
 	}
 	
 	/**
