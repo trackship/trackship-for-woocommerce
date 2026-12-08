@@ -297,23 +297,6 @@ jQuery(document).on("change", "#all-shipment-status-delivered", function () {
 	return false;
 });
 
-/* Ajex call for Integration save*/
-jQuery(document).on("change", ".ts_integration_checkbox input", function () {
-	"use strict";
-
-	jQuery.ajax({
-		url: ajaxurl,
-		data: jQuery("#trackship_integrations_form").serialize(),
-		type: 'POST',
-		success: function (response) {
-			jQuery(document).trackship_snackbar(trackship_script.i18n.data_saved);
-		},
-		error: function (response, jqXHR, exception) {
-			trackship_js_error(response, jqXHR, exception)
-		}
-	});
-	return false;
-});
 
 jQuery(document).on("click", ".admin_notifications_tr", function (event) {
 
@@ -892,4 +875,165 @@ jQuery(document).ready(function ($) {
 			$smsHeading.trigger('click');
 		}
 	});
+});
+
+/* Integration secret (the Klaviyo private API key).
+ *
+ * Sent by its own request, never with the form. The Save Changes button posts
+ * jQuery("#trackship_integrations_form").serialize(), and the key field deliberately has
+ * no name attribute, so it is not in that payload and pressing Save without retyping
+ * the key cannot blank it.
+ *
+ * done(ok) is called once the request settles, so Save Changes can store a newly typed
+ * key first and only then save the toggles.
+ */
+function trackship_save_integration_secret($wrap, forget, done) {
+	"use strict";
+
+	var $input = $wrap.find(".ts_integration_secret_input");
+
+	jQuery.ajax({
+		url: ajaxurl,
+		type: 'POST',
+		data: {
+			action: 'trackship_integration_secret_update',
+			integration: $wrap.data("integration"),
+			secret: forget ? '' : $input.val(),
+			forget: forget ? 1 : 0,
+			secret_nonce: jQuery("#integration_secret_nonce").val()
+		},
+		success: function (response) {
+			if (!response || !response.success) {
+				jQuery(document).trackship_snackbar(
+					response && response.data && response.data.message
+						? response.data.message
+						: trackship_script.i18n.data_saved
+				);
+				if (done) { done(false); }
+				return;
+			}
+			/* Never leave the key sitting in the DOM. */
+			$input.val('');
+			$wrap.find(".ts_integration_secret_hint").text(response.data.hint);
+			$wrap.find(".ts_integration_secret_forget").prop("hidden", !response.data.stored);
+			if (done) { done(true); return; }
+			jQuery(document).trackship_snackbar(trackship_script.i18n.data_saved);
+		},
+		error: function (response, jqXHR, exception) {
+			if (done) { done(false); }
+			trackship_js_error(response, jqXHR, exception)
+		}
+	});
+}
+
+/* Reveal the key field only while its integration is switched on. */
+jQuery(document).on("change", ".ts-intg-modal .ts_integration_checkbox input[type=checkbox]", function () {
+	"use strict";
+	jQuery(this).closest(".ts-intg-modal").find(".ts_integration_secret")
+		.prop("hidden", !jQuery(this).is(":checked"));
+});
+
+jQuery(document).on("click", ".ts_integration_secret_forget", function () {
+	"use strict";
+	trackship_save_integration_secret(jQuery(this).closest(".ts_integration_secret"), true);
+	return false;
+});
+
+/* ----------------------------------------------------------------------
+ * Integrations: card grid and the Edit Integration modal.
+ *
+ * One modal is rendered per integration, all of them inside the single
+ * #trackship_integrations_form. The form is what gets serialised on save, so every
+ * integration's toggle is always in the payload -- the save handler writes an empty
+ * value for any integration key it does not find there.
+ * -------------------------------------------------------------------- */
+
+function trackship_integration_modal($key) {
+	"use strict";
+	return jQuery(".ts-intg-modal[data-integration-modal='" + $key + "']");
+}
+
+/* Cancel and the close affordances put the modal back to what is actually stored. */
+function trackship_integration_modal_revert($modal) {
+	"use strict";
+	$modal.find(".ts_integration_secret_input").val('');
+	$modal.find(".ts_integration_checkbox input[type=checkbox]")
+		.prop("checked", $modal.data("tsEnabled") === true)
+		.trigger("change");
+}
+
+function trackship_integration_save_form($modal) {
+	"use strict";
+
+	jQuery.ajax({
+		url: ajaxurl,
+		data: jQuery("#trackship_integrations_form").serialize(),
+		type: 'POST',
+		success: function (response) {
+			var checked = $modal.find(".ts_integration_checkbox input[type=checkbox]").is(":checked"),
+			    $card = jQuery(".ts-intg-card[data-integration-card='" + $modal.data("integrationModal") + "']");
+
+			$modal.data("tsEnabled", checked);
+			$card.toggleClass("is-active", checked);
+			$card.find(".ts-intg-card__status").text(
+				checked ? $card.data("labelActive") : $card.data("labelDisabled")
+			);
+			$modal.hide();
+			jQuery(document).trackship_snackbar(trackship_script.i18n.data_saved);
+		},
+		error: function (response, jqXHR, exception) {
+			trackship_js_error(response, jqXHR, exception)
+		}
+	});
+}
+
+/* The form has no action of its own, so Enter inside the key field would reload the
+   page and lose what was typed. Route it to Save Changes instead. */
+jQuery(document).on("submit", "#trackship_integrations_form", function (event) {
+	"use strict";
+	event.preventDefault();
+	jQuery(".ts-intg-modal:visible").find(".ts_integration_save").trigger("click");
+	return false;
+});
+
+jQuery(document).on("click", ".ts_integration_edit", function () {
+	"use strict";
+	var $modal = trackship_integration_modal(jQuery(this).data("integration"));
+
+	/* Remembered here rather than read off the card, so Cancel restores the stored
+	   value even after the toggle has been flipped back and forth. */
+	$modal.data("tsEnabled", $modal.find(".ts_integration_checkbox input[type=checkbox]").is(":checked"));
+	$modal.show();
+	return false;
+});
+
+jQuery(document).on("click", ".ts_integration_cancel, .ts-intg-modal .popup_close_icon, .ts-intg-modal .popupclose", function () {
+	"use strict";
+	var $modal = jQuery(this).closest(".ts-intg-modal");
+
+	trackship_integration_modal_revert($modal);
+	$modal.hide();
+	return false;
+});
+
+jQuery(document).on("click", ".ts_integration_save", function () {
+	"use strict";
+	var $modal = jQuery(this).closest(".ts-intg-modal"),
+	    $secret = $modal.find(".ts_integration_secret"),
+	    typed = $secret.length ? jQuery.trim($secret.find(".ts_integration_secret_input").val()) : '';
+
+	/* A typed key goes first, by its own request. If it is rejected -- a mistyped
+	   prefix, say -- the toggles are left alone and the modal stays open with the
+	   message on screen. */
+	if (typed) {
+		trackship_save_integration_secret($secret, false, function (ok) {
+			if (ok) {
+				trackship_integration_save_form($modal);
+			}
+		});
+		return false;
+	}
+
+	trackship_integration_save_form($modal);
+	return false;
 });

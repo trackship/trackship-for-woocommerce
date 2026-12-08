@@ -663,13 +663,6 @@ span.filter_data .dashicons {
 	margin-right: 0;
 	margin-left: 32px;
 }
-.rtl .ts_integration_checkbox {
-	margin-left: 0;
-	margin-right: auto;
-}
-.rtl .ts_integration_image {
-	margin: 0 0 0 15px;
-}
 
 /* =====================================================================
 TrackShip Admin Header — inline nav design (all plugin pages)
@@ -3802,122 +3795,395 @@ TrackShip Settings Page (trackship-for-woocommerce)
 .trackship_page_trackship-for-woocommerce .form-table.shipment-status-email-table .edit_customizer_a:hover {
 	color: var(--tsd-ink);
 }
-.trackship_page_trackship-for-woocommerce .ts_integrations_row .ts-grid-item:hover {
-	box-shadow: 0 4px 16px rgba(18,78,214,.10);
-	border-color: #c5cadd !important;
-}
 
 /* =====================================================================
 End TrackShip Settings Page
 ===================================================================== */
 
 /* ==========================================================
-🔷 Iintegrations LAYOUT START
+🔷 Integrations LAYOUT START
 ========================================================== */
-.ts_integrations_row {
-	display: grid;
-	grid-template-columns: repeat(5, 1fr);
+.ts-intg-banner {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+	background: #f2f6ff;
+	border: 1px solid #d6e0fb;
+	border-radius: var(--tsd-radius);
+	padding: 16px 18px;
+	margin-bottom: 16px;
 }
-/* Each integration box/card */
-.ts_integrations_row .ts-grid-item {
-	background: #ffffff;
+.ts-intg-banner__icon {
+	display: inline-flex;
+	flex: 0 0 auto;
+	color: var(--tsd-blue);
+	margin-top: 1px;
+}
+.ts-intg-banner__icon svg {
+	width: 22px;
+	height: 22px;
+}
+.ts-intg-banner__title {
+	margin: 0;
+	font-size: 14px;
+	font-weight: 700;
+	color: var(--tsd-ink);
+}
+.ts-intg-banner__text {
+	margin: 4px 0 0;
+	font-size: 12px;
+	line-height: 1.6;
+	color: #44557f;
+}
+/* ==========================================================
+🔷 CARD GRID
+========================================================== */
+.ts-intg-grid {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 14px;
+}
+.ts-intg-card {
 	display: flex;
 	align-items: center;
+	gap: 10px;
+	background: #fff;
 	border: 1px solid var(--tsd-line);
 	border-radius: var(--tsd-radius);
 	box-shadow: var(--tsd-shadow);
-	padding: 16px 20px;
-	margin: 0 12px 12px 0;
+	padding: 14px 16px;
 	transition: box-shadow .18s, border-color .18s;
 }
-/* Hover effect for cards */
-.ts_integrations_row .ts-grid-item:hover {
-	background: #f9f9f9;
-	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+.ts-intg-card:hover {
+	box-shadow: 0 4px 16px rgba(18, 78, 214, .10);
+	border-color: #c5cadd;
 }
-/* ==========================================================
-🔷 IMAGE SECTION
-========================================================== */
-.ts_integration_image {
-	margin-right: 15px;
-	height: 40px;
+.ts-intg-card.is-active {
+	border-color: #c7d7fb;
+	background: #fcfdff;
 }
-.ts_integration_image img {
-	width: 40px;
-	height: 40px;
+.ts-intg-card__logo {
+	flex: 0 0 auto;
+	width: 42px;
+	height: 42px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border: 1px solid var(--tsd-line);
+	border-radius: 10px;
+	background: #fff;
+	overflow: hidden;
+}
+.ts-intg-card__logo img,
+.ts-intg-modal__logo img {
+	width: 100%;
+	height: 100%;
 	object-fit: contain;
+	padding: 5px;
+	box-sizing: border-box;
 }
-/* ==========================================================
-🔷 TITLE + DOCUMENTATION LINK
-========================================================== */
-.ts_integration_title {
+.ts-intg-card:not(.is-active) .ts-intg-card__logo img {
+	opacity: .6;
+	filter: saturate(.5);
+}
+.ts-intg-card__info {
+	min-width: 0;
+	flex: 1 1 auto;
 	display: flex;
-	flex-direction: column; /* title + doc stacked vertically */
-	align-items: flex-start;
-	color: #005b9a;
-	font-size: 15px;
-	font-weight: 600;
+	flex-direction: column;
+	gap: 4px;
 }
-/* Documentation link under title */
-.ts_integration_doc a {
-	font-size: 13px;
-	color: #666;
-	display: inline-block;
-}
-.ts_integration_doc a:hover {
-	color: #2271b1;
-}
-/* ==========================================================
-🔷 TOGGLE SWITCH
-========================================================== */
-.ts_integration_checkbox {
-	margin-left: auto;
+.ts-intg-card__name {
 	display: flex;
 	align-items: center;
+	gap: 7px;
+	font-size: 13px;
+	font-weight: 700;
+	color: var(--tsd-ink);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.ts-intg-card__dot {
+	flex: 0 0 auto;
+	width: 8px;
+	height: 8px;
+	border-radius: 999px;
+	background: #cbd5e1;
+}
+.ts-intg-card.is-active .ts-intg-card__dot {
+	background: #10b981;
+	box-shadow: 0 0 0 3px rgba(16, 185, 129, .18);
+}
+.ts-intg-card__meta {
+	font-size: 11px;
+	font-weight: 500;
+	color: var(--tsd-muted);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.ts-intg-card.is-active .ts-intg-card__status {
+	color: #059669;
+	font-weight: 700;
+}
+.ts-intg-card__gear {
+	flex: 0 0 auto;
+	width: 30px;
+	height: 30px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+	background: #fff;
+	border: 1px solid transparent;
+	border-radius: 8px;
+	color: var(--tsd-muted);
+	cursor: pointer;
+	transition: color .15s, background .15s, border-color .15s;
+}
+.ts-intg-card__gear:hover,
+.ts-intg-card__gear:focus {
+	color: var(--tsd-blue);
+	background: var(--tsd-bg);
+	border-color: var(--tsd-line);
+	outline: none;
+}
+.ts-intg-card__gear svg {
+	width: 16px;
+	height: 16px;
 }
 /* ==========================================================
-🔷 RESPONSIVE GRID (Existing Breakpoints)
+🔷 EDIT INTEGRATION MODAL
+========================================================== */
+.popupwrapper.ts-intg-modal {
+	background: rgba(15, 23, 42, .45);
+	font-size: 14px;
+}
+.ts-intg-modal .popuprow {
+	width: 520px;
+	max-width: calc(100% - 30px);
+	border-radius: var(--tsd-radius);
+	box-shadow: 0 20px 50px rgba(15, 23, 42, .18);
+	overflow-y: auto;
+}
+.ts-intg-modal .popup_header {
+	padding: 16px 20px;
+	background: var(--tsd-bg);
+	/* Rounded with the dialog instead of clipping it, so a tall body can still scroll. */
+	border-top-left-radius: var(--tsd-radius);
+	border-top-right-radius: var(--tsd-radius);
+}
+.ts-intg-modal .popup_header h3.popup_title {
+	font-size: 15px;
+	font-weight: 600;
+	color: var(--tsd-ink);
+}
+.ts-intg-modal__sub {
+	margin: 2px 0 0;
+	font-size: 12px;
+	color: var(--tsd-muted);
+}
+.ts-intg-modal .popup_header .popup_close_icon {
+	right: 14px;
+	top: 14px;
+	width: 28px;
+	height: 28px;
+	line-height: 28px;
+	font-size: 18px;
+	border: 0;
+	border-radius: 50%;
+	color: var(--tsd-muted);
+	text-align: center;
+	transition: color .18s, background .18s;
+}
+.ts-intg-modal .popup_header .popup_close_icon:hover {
+	color: var(--tsd-ink);
+	background: rgba(107, 114, 128, .12);
+}
+.ts-intg-modal__preview {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin-top: 14px;
+	padding: 12px;
+	background: #fff;
+	border: 1px solid var(--tsd-line);
+	border-radius: 10px;
+}
+.ts-intg-modal__logo {
+	flex: 0 0 auto;
+	width: 44px;
+	height: 44px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border: 1px solid var(--tsd-line);
+	border-radius: 10px;
+	overflow: hidden;
+}
+.ts-intg-modal__preview-text {
+	min-width: 0;
+}
+.ts-intg-modal__preview-text h4 {
+	margin: 0;
+	font-size: 13px;
+	font-weight: 700;
+	color: var(--tsd-ink);
+}
+.ts-intg-modal__doc {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	margin-top: 3px;
+	font-size: 12px;
+	color: var(--tsd-blue);
+	text-decoration: none;
+}
+.ts-intg-modal__doc:hover {
+	text-decoration: underline;
+}
+.ts-intg-modal__doc svg {
+	width: 13px;
+	height: 13px;
+}
+.ts-intg-modal .popup_body {
+	padding: 18px 20px 20px;
+}
+.ts-intg-modal__row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	padding: 12px 14px;
+	border: 1px solid var(--tsd-line);
+	border-radius: 10px;
+}
+.ts-intg-modal__row-title {
+	display: block;
+	font-size: 13px;
+	font-weight: 700;
+	color: var(--tsd-ink);
+}
+.ts-intg-modal__row-sub {
+	margin: 2px 0 0;
+	font-size: 11px;
+	color: var(--tsd-muted);
+}
+/* Overrides the auto margin the old card layout relied on, in both directions. */
+.ts-intg-modal__row .ts_integration_checkbox {
+	flex: 0 0 auto;
+	display: flex;
+	align-items: center;
+	margin: 0;
+}
+.ts-intg-modal__features {
+	margin-top: 14px;
+	padding: 12px 14px;
+	background: #f2f6ff;
+	border: 1px solid #d6e0fb;
+	border-radius: 10px;
+}
+.ts-intg-modal__features-title {
+	display: block;
+	margin-bottom: 4px;
+	font-size: 11px;
+	font-weight: 800;
+	color: #1e40af;
+}
+.ts-intg-modal__features p {
+	margin: 0;
+	font-size: 11px;
+	line-height: 1.7;
+	color: #44557f;
+}
+.ts-intg-modal__actions {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 10px;
+	margin-top: 18px;
+	padding-top: 16px;
+	border-top: 1px solid var(--tsd-line);
+}
+/* ==========================================================
+🔷 INTEGRATION SECRET (private API key)
+========================================================== */
+/* Hidden until the integration is switched on, so an integration that takes no key
+   shows nothing extra. */
+.ts_integration_secret {
+	margin-top: 14px;
+	padding: 12px 14px;
+	border: 1px solid var(--tsd-line);
+	border-radius: 10px;
+}
+.ts_integration_secret[hidden] {
+	display: none;
+}
+.ts_integration_secret label {
+	display: block;
+	font-size: 13px;
+	font-weight: 600;
+	margin-bottom: 6px;
+}
+.ts_integration_secret_input {
+	width: 100%;
+	box-sizing: border-box;
+	font-family: monospace;
+}
+.ts_integration_secret_hint {
+	margin: 10px 0 0;
+	font-size: 12px;
+	color: #555;
+}
+.ts_integration_secret_help {
+	margin: 6px 0 0;
+	font-size: 12px;
+	line-height: 1.6;
+	color: #777;
+}
+.ts_integration_secret_actions {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin-top: 10px;
+}
+.ts_integration_secret_actions [hidden] {
+	display: none;
+}
+.ts_integration_secret_forget {
+	color: #b32d2e;
+}
+/* ==========================================================
+🔷 RESPONSIVE GRID
 ========================================================== */
 @media (min-width: 1550px) {
-	.ts_integrations_row .ts-grid-item:nth-child(5n) {
-		margin: 0 0 14px 0;
+	.ts-intg-grid {
+		grid-template-columns: repeat(5, minmax(0, 1fr));
 	}
 }
-@media (min-width: 1100px) and (max-width: 1500px) {
-	.ts_integrations_row {
-		grid-template-columns: repeat(4, 1fr);
-	}
-	.ts_integrations_row .ts-grid-item:nth-child(4n) {
-		margin: 0 0 14px 0;
+@media (max-width: 1100px) {
+	.ts-intg-grid {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
 	}
 }
-@media (min-width: 768px) and (max-width: 1100px) {
-	.ts_integrations_row {
-		grid-template-columns: repeat(3, 1fr);
-	}
-	.ts_integrations_row .ts-grid-item:nth-child(3n) {
-		margin: 0 0 14px 0;
+@media (max-width: 782px) {
+	.ts-intg-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 }
-@media (min-width: 500px) and (max-width: 767px) {
-	.ts_integrations_row {
-		grid-template-columns: repeat(2, 1fr);
+@media (max-width: 500px) {
+	.ts-intg-grid {
+		grid-template-columns: minmax(0, 1fr);
 	}
-	.ts_integrations_row .ts-grid-item:nth-child(2n) {
-		margin: 0 0 14px 0;
-	}
-}
-@media (max-width: 499px) {
-	.ts_integrations_row {
-		grid-template-columns: repeat(1, 1fr);
-	}
-	.ts_integrations_row .ts-grid-item:nth-child(1n) {
-		margin: 0 0 14px 0;
+	.ts-intg-modal__row {
+		flex-direction: column;
+		align-items: flex-start;
 	}
 }
 /* ==========================================================
-	🔷 Iintegrations LAYOUT END
-	========================================================== */
+🔷 Integrations LAYOUT END
+========================================================== */
 
 @media screen and (max-width: 768px) {
 .shipment-status-email-table.form-table td {

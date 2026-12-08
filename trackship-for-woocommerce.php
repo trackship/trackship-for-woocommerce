@@ -270,7 +270,12 @@ class Trackship_For_Woocommerce {
 			$this->wot_ts = WOO_Order_Tracking_TS4WC::get_instance();
 		}
 
-		if ( $this->is_active_klaviyo() ) {
+		// The key class is loaded whatever happens: without its save handler there is no
+		// way to enter the first key.
+		require_once plugin_dir_path( __FILE__ ) . '/includes/integration/class-trackship-klaviyo-key.php';
+		Trackship_Klaviyo_Key::init();
+
+		if ( $this->is_klaviyo_integration_available() ) {
 			require_once plugin_dir_path( __FILE__ ) . '/includes/integration/class-klaviyo-integration.php';
 			$this->kly_ts = WOO_Klaviyo_TS4WC::get_instance();
 		}
@@ -422,6 +427,21 @@ class Trackship_For_Woocommerce {
 		}
 
 		return is_plugin_active( 'klaviyo/klaviyo.php' ) ? true : false;
+	}
+	
+	/**
+	 * Whether the Klaviyo integration can run at all.
+	 *
+	 * Two ways in. The Klaviyo plugin being active gives us its public key, which is what
+	 * this integration has always used. A private key entered in TrackShip gives us the
+	 * authenticated server endpoint instead, and that needs nothing from the plugin, so a
+	 * store can send events to Klaviyo without it installed.
+	 *
+	 * @since 2.1.0
+	 * @return bool
+	*/
+	public function is_klaviyo_integration_available() {
+		return $this->is_active_klaviyo() || Trackship_Klaviyo_Key::stored();
 	}
 	
 	/**

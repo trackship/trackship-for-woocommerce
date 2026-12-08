@@ -544,12 +544,23 @@ class WC_Trackship_Admin { // phpcs:ignore WordPress.NamingConventions.PrefixAll
 		$integrations = array(
 			'klaviyo' => array(
 				'title'	=> 'Klaviyo',
+				'category' => __( 'Marketing', 'trackship-for-woocommerce' ),
+				'desc' => __( 'Every tracking update is sent to Klaviyo as a "TrackShip Shipments events" metric, so your flows can be triggered by Shipped, Out for Delivery, Delivered and the other shipment statuses. The event carries the order, tracking number, carrier, estimated delivery date, latest carrier event, tracking page link and the products shipped.', 'trackship-for-woocommerce' ),
 				'value'	=> get_trackship_settings( 'klaviyo', ''),
 				'docs'	=> 'https://docs.trackship.com/docs/trackship-for-woocommerce/integration/klaviyo/',
 				'image' => trackship_for_woocommerce()->plugin_dir_url() . 'assets/images/integrations/klaviyo.png',
+				'secret' => array(
+					'label' => __( 'Klaviyo private API key', 'trackship-for-woocommerce' ),
+					'placeholder' => 'pk_...',
+					'hint' => Trackship_Klaviyo_Key::hint(),
+					'stored' => (bool) Trackship_Klaviyo_Key::record(),
+					'help' => __( 'Optional. With a private key, TrackShip sends events server to server, which is not subject to the domain allowlist on your public key. The key needs the events:write scope. Without one, events are sent with the public key from the Klaviyo plugin.', 'trackship-for-woocommerce' ),
+				),
 			),
 			'omnisend' => array(
 				'title'	=> 'Omnisend',
+				'category' => __( 'Marketing', 'trackship-for-woocommerce' ),
+				'desc' => __( 'Every tracking update is sent to Omnisend as a custom event, so your automations can be triggered by Shipped, Out for Delivery, Delivered and the other shipment statuses. The event carries the order, tracking number, carrier, estimated delivery date, latest carrier event and the tracking page link.', 'trackship-for-woocommerce' ),
 				'value'	=> get_trackship_settings( 'omnisend', ''),
 				'docs'	=> 'https://docs.trackship.com/docs/trackship-for-woocommerce/integration/omnisend/',
 				'image' => trackship_for_woocommerce()->plugin_dir_url() . 'assets/images/integrations/omnisend.png',

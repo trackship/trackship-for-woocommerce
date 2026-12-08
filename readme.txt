@@ -2,7 +2,7 @@
 Contributors: TrackShip, brijesh353
 Tags: parcel tracking, delivery tracking, tracking page, delivery notifications, package tracking
 Requires at least: 6.2
-Tested up to: 7.1.4
+Tested up to: 7.2.0
 Requires PHP: 7.4
 Stable tag: 2.0.9
 WC requires at least: 5.0
@@ -168,6 +168,12 @@ No. You can fully test out TrackShip and all the features with the free trial Tr
 6. Shipping and delivery analytics: delivery times, carrier performance and where shipments go wrong, filterable by time range, status or carrier.
 
 == Changelog ==
+= 2.1.0 - 2026-12-08 =
+* New - Added an optional Klaviyo private API key on the Integrations tab. When it is set, shipment events are sent to Klaviyo's authenticated server endpoint, which is not subject to the domain allowlist on a public key, and the Klaviyo plugin is no longer required.
+* Fix - Klaviyo events no longer fail on stores that restrict their public API key to specific domains.
+* Update - Klaviyo events now use API revision 2026-10-15.
+* Update - Klaviyo logging now records the HTTP status and Klaviyo's error response, with guidance for a rejected key or a missing scope, and no longer writes a line for every successful event.
+
 = 2.0.9 - 2026-11-18 =
 * New - Added Gmail schema markup to shipment status emails, so the order items and tracking details appear in the Gmail inbox view.
 * Fix - The shipping provider sync no longer empties the providers table when TrackShip returns an empty or malformed response.
@@ -233,6 +239,9 @@ No. You can fully test out TrackShip and all the features with the free trial Tr
 For a complete changelog history, please visit our [documentation](https://docs.trackship.com/docs/trackship-for-woocommerce/changelog/).
 
 == Upgrade Notice ==
+= 2.1.0 =
+Adds an optional Klaviyo private API key. If your Klaviyo public API key is restricted to specific domains, shipment events were being rejected; entering a private key sends them through Klaviyo’s authenticated API instead.
+
 = 2.0.9 =
 Fixes a shipping provider sync that could empty your providers table, which breaks tracking links. Recommended for all stores. Shipment status emails now show order items and tracking in the Gmail inbox view.
 
