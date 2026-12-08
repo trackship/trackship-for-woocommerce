@@ -170,9 +170,10 @@ No. You can fully test out TrackShip and all the features with the free trial Tr
 == Changelog ==
 = 2.1.0 - 2026-12-08 =
 * New - Added an optional Klaviyo private API key on the Integrations tab. When it is set, shipment events are sent to Klaviyo's authenticated server endpoint, which is not subject to the domain allowlist on a public key, and the Klaviyo plugin is no longer required.
+* Update - Redesigned the Integrations tab as a card grid, with an Edit Integration dialog for switching an integration on and entering its credentials.
 * Fix - Klaviyo events no longer fail on stores that restrict their public API key to specific domains.
 * Update - Klaviyo events now use API revision 2026-10-15.
-* Update - Klaviyo logging now records the HTTP status and Klaviyo's error response, with guidance for a rejected key or a missing scope, and no longer writes a line for every successful event.
+* Update - Klaviyo logging now records which endpoint was called and which key was used, the HTTP status and Klaviyo’s error response, with guidance for a rejected key or a missing scope. Successful events are logged only with WP_DEBUG on, or with the trackship_klaviyo_log_requests filter.
 
 = 2.0.9 - 2026-11-18 =
 * New - Added Gmail schema markup to shipment status emails, so the order items and tracking details appear in the Gmail inbox view.

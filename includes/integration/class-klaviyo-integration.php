@@ -157,6 +157,8 @@ class WOO_Klaviyo_TS4WC { // phpcs:ignore WordPress.NamingConventions.PrefixAllG
 			unset( $body['data']['attributes']['profile']['data']['attributes']['phone_number'] );
 		}
 
+		$this->log_request( $transport );
+
 		$response = wp_remote_post(
 			$transport['url'],
 			array(
@@ -168,7 +170,7 @@ class WOO_Klaviyo_TS4WC { // phpcs:ignore WordPress.NamingConventions.PrefixAllG
 			)
 		);
 
-		$this->log_response( $response, $transport['mode'] );
+		$this->log_response( $response, $transport );
 
 	}
 
@@ -187,14 +189,19 @@ class WOO_Klaviyo_TS4WC { // phpcs:ignore WordPress.NamingConventions.PrefixAllG
 	 * The request body is the same either way -- Klaviyo documents one event and profile
 	 * schema for both routes -- so only the URL and the headers differ here.
 	 *
-	 * @return array|false array{url:string, headers:array, mode:string}, or false when
-	 *                     neither route is available.
+	 * The returned 'credential' is for the log: it says which key was picked up and from
+	 * where, without printing a private key.
+	 *
+	 * @return array|false array{url:string, headers:array, mode:string, credential:string},
+	 *                     or false when neither route is available.
 	 */
 	private function get_transport() {
 
 		$private_key = Trackship_Klaviyo_Key::key();
 
 		if ( '' !== $private_key ) {
+			$tail = Trackship_Klaviyo_Key::truncated();
+
 			return array(
 				'url' => 'https://a.klaviyo.com/api/events',
 				'headers' => array(
@@ -204,6 +211,10 @@ class WOO_Klaviyo_TS4WC { // phpcs:ignore WordPress.NamingConventions.PrefixAllG
 					'revision' => self::REVISION,
 				),
 				'mode' => 'server',
+				'credential' => sprintf(
+					'private API key ending %s, sent in the Authorization header',
+					'' === $tail ? '????' : $tail
+				),
 			);
 		}
 
@@ -226,6 +237,44 @@ class WOO_Klaviyo_TS4WC { // phpcs:ignore WordPress.NamingConventions.PrefixAllG
 				'revision' => self::REVISION,
 			),
 			'mode' => 'client',
+			// Printed whole on purpose: the public key is a publishable site identifier and is
+			// already in the page source of any storefront running Klaviyo. The private key is
+			// never printed, only its last four characters.
+			'credential' => sprintf( 'public API key %s, sent in the query string', $api_key ),
+		);
+	}
+
+	/**
+	 * Say which endpoint is about to be called and which key is being used.
+	 *
+	 * Off by default: this fires once per shipment event, and a store that is working does
+	 * not need a line for each one. Switch it on with WP_DEBUG, or on a live store where
+	 * that is not an option, with:
+	 *
+	 *     add_filter( 'trackship_klaviyo_log_requests', '__return_true' );
+	 *
+	 * The failure lines in log_response() carry the same detail and are always written, so
+	 * this is only needed to confirm the route of a request that is succeeding.
+	 *
+	 * @param array $transport What get_transport() returned.
+	 * @return void
+	 */
+	private function log_request( $transport ) {
+
+		$verbose = defined( 'WP_DEBUG' ) && WP_DEBUG;
+
+		if ( ! apply_filters( 'trackship_klaviyo_log_requests', $verbose ) ) {
+			return;
+		}
+
+		wc_get_logger()->info(
+			sprintf(
+				'Klaviyo %1$s mode -> POST %2$s (%3$s).',
+				$transport['mode'],
+				$transport['url'],
+				$transport['credential']
+			),
+			array( 'source' => self::LOG_SOURCE )
 		);
 	}
 
@@ -238,21 +287,33 @@ class WOO_Klaviyo_TS4WC { // phpcs:ignore WordPress.NamingConventions.PrefixAllG
 	 * This keeps that, adds the status code, and says what to do about the two replies
 	 * that have an answer.
 	 *
-	 * Neither key is ever passed in here, and anything that might have picked one up on
-	 * the way is redacted before it reaches disk.
+	 * The private key is never written here. The public key is, as part of the client
+	 * URL, because it is a publishable identifier and knowing which one was used is half
+	 * the point of the line. Anything coming back from the wire is still redacted, since
+	 * an error echoing a request back could carry the private key with it.
 	 *
-	 * @param array|WP_Error $response What wp_remote_post returned.
-	 * @param string         $mode     'server' or 'client', for telling the two apart.
+	 * @param array|WP_Error $response  What wp_remote_post returned.
+	 * @param array          $transport What get_transport() returned, for naming the route.
 	 * @return void
 	 */
-	private function log_response( $response, $mode ) {
+	private function log_response( $response, $transport ) {
 
 		$logger = wc_get_logger();
 		$context = array( 'source' => self::LOG_SOURCE );
+		$mode = $transport['mode'];
+
+		// Repeated on every line rather than only on the request line, so a failure in a
+		// log somebody has sent in still says which endpoint and which key produced it.
+		$route = sprintf( '%1$s (%2$s)', $transport['url'], $transport['credential'] );
 
 		if ( is_wp_error( $response ) ) {
 			$logger->error(
-				sprintf( 'Klaviyo %1$s request failed: %2$s', $mode, $this->redact( $response->get_error_message() ) ),
+				sprintf(
+					'Klaviyo %1$s request to %2$s failed: %3$s',
+					$mode,
+					$route,
+					$this->redact( $response->get_error_message() )
+				),
 				$context
 			);
 			return;
@@ -264,7 +325,10 @@ class WOO_Klaviyo_TS4WC { // phpcs:ignore WordPress.NamingConventions.PrefixAllG
 			// A 202 with an empty body is the documented success, and there is one of these
 			// per shipment event. Only write it down when somebody is watching.
 			if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
-				$logger->debug( sprintf( 'Klaviyo %1$s accepted the event (HTTP %2$d).', $mode, $code ), $context );
+				$logger->debug(
+					sprintf( 'Klaviyo %1$s accepted the event (HTTP %2$d) from %3$s.', $mode, $code, $route ),
+					$context
+				);
 			}
 			return;
 		}
@@ -284,9 +348,10 @@ class WOO_Klaviyo_TS4WC { // phpcs:ignore WordPress.NamingConventions.PrefixAllG
 
 		$logger->error(
 			sprintf(
-				'Klaviyo %1$s returned HTTP %2$d.%3$s Response: %4$s',
+				'Klaviyo %1$s returned HTTP %2$d from %3$s.%4$s Response: %5$s',
 				$mode,
 				$code,
+				$route,
 				$hint,
 				'' === $body ? '(empty)' : substr( $body, 0, 500 )
 			),
@@ -295,25 +360,20 @@ class WOO_Klaviyo_TS4WC { // phpcs:ignore WordPress.NamingConventions.PrefixAllG
 	}
 
 	/**
-	 * Strip either key out of a string before it is written anywhere.
+	 * Strip the private key out of a string before it is written anywhere.
 	 *
-	 * Belt and braces. Nothing logged here is built from the URL or the headers, but cURL
-	 * and Klaviyo both sometimes echo a request back inside an error, and a log file is a
-	 * bad place to discover that.
+	 * Applied to text that came back from the wire, never to the route lines this class
+	 * composes itself. cURL and Klaviyo both sometimes echo a request back inside an
+	 * error, and a log file is a bad place to discover that.
 	 *
 	 * @param string $text Text about to be logged.
 	 * @return string
 	 */
 	private function redact( $text ) {
-		$klaviyo_settings = get_option( 'klaviyo_settings' );
+		$private_key = Trackship_Klaviyo_Key::key();
 
-		$secrets = array_filter(
-			array(
-				Trackship_Klaviyo_Key::key(),
-				isset( $klaviyo_settings['klaviyo_public_api_key'] ) ? (string) $klaviyo_settings['klaviyo_public_api_key'] : '',
-			)
-		);
-
-		return $secrets ? str_replace( $secrets, '[redacted]', $text ) : $text;
+		// The public key is left alone: it is published on the storefront, and blanking it
+		// out of Klaviyo's own error text would hide which key the error is about.
+		return '' === $private_key ? $text : str_replace( $private_key, '[redacted]', $text );
 	}
 }
