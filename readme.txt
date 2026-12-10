@@ -169,6 +169,8 @@ No. You can fully test out TrackShip and all the features with the free trial Tr
 
 == Changelog ==
 = 2.1.0 - 2026-12-08 =
+* Security - Fixed a cross-site request forgery flaw on the AI Assistant connection screen. A crafted page could use a signed-in store manager’s browser to approve an AI app they had never heard of, giving it an access token with their reach over the store. The screen now carries a WordPress nonce tied to the account it was drawn for, only answers from that account are acted on, and cross-site submissions are refused outright. Stores that never switched the AI Assistant on were not affected. Reported by Zahid Abbasi via Patchstack.
+* Update - The AI Assistant connection screen now shows the address an app would send you back to, and warns that any app can ask and that apps name themselves.
 * New - Added an optional Klaviyo private API key on the Integrations tab. When it is set, shipment events are sent to Klaviyo's authenticated server endpoint, which is not subject to the domain allowlist on a public key, and the Klaviyo plugin is no longer required.
 * Update - Redesigned the Integrations tab as a card grid, with an Edit Integration dialog for switching an integration on and entering its credentials.
 * Fix - Klaviyo events no longer fail on stores that restrict their public API key to specific domains.

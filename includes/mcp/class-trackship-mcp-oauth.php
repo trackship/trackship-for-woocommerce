@@ -1,6 +1,4 @@
 <?php
-// phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the only thing interpolated into a query in this file is the table name, which is built from $wpdb->prefix and a literal in table(); it never comes from a request. Values are still bound through prepare(), and NotPrepared stays on to say so if one ever is not.
-// phpcs:disable WordPress.Security.NonceVerification -- every request this file reads is an OAuth one: the caller is an AI client following the protocol, not a browser submitting a WordPress form, so there is no nonce for it to carry. The one form here, the consent screen, has a transient-backed nonce of its own and it is checked before anything is read. Disabled for the file because mid-file pragmas did not hold: this file mixed a sniff-level disable/enable pair with per-line ignores of its error codes, and after that neither suppressed anything.
 /**
  * TrackShip MCP - signing in, so one person can be turned off without the rest.
  *
@@ -77,6 +75,14 @@ class Trackship_MCP_OAuth {
 	 * The query argument that carries the consent screen on the front end.
 	 */
 	const CONSENT_ARG = 'trackship_mcp_consent';
+
+	/**
+	 * Prefix for the WordPress nonce that proves an answer came from the consent screen.
+	 *
+	 * The pending sign-in's own name is appended to it, so a nonce drawn for one sign-in
+	 * cannot be used to approve a different one.
+	 */
+	const CONSENT_ACTION = 'trackship_mcp_consent_decision_';
 
 	/**
 	 * Register hooks.
@@ -433,15 +439,22 @@ class Trackship_MCP_OAuth {
 			return;
 		}
 
+		// Routing only: which screen was asked for, and which pending sign-in it belongs to.
+		// There is no nonce to look for yet -- a sign-in arrives from an AI client that has
+		// no WordPress session, and the name read here is what finds the pending request.
+		// Nothing is acted on from these: handle_decision() verifies the merchant's own
+		// nonce before it acts on anything.
+		// phpcs:disable WordPress.Security.NonceVerification
 		$posted = isset( $_POST['trackship_mcp_consent_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['trackship_mcp_consent_nonce'] ) ) : '';
 		$asked = ! empty( $_GET[ self::CONSENT_ARG ] );
 		$after = isset( $_GET['trackship_mcp_after_login'] ) ? sanitize_text_field( wp_unslash( $_GET['trackship_mcp_after_login'] ) ) : '';
+		// phpcs:enable WordPress.Security.NonceVerification
 
 		if ( '' !== $after ) {
 			$saved = get_transient( 'trackship_mcp_consent_' . $after );
 
 			if ( $saved ) {
-				self::render_consent( $after, $saved['client_name'], '' );
+				self::render_consent( $after, $saved['client_name'], '', isset( $saved['redirect'] ) ? $saved['redirect'] : '' );
 			}
 		}
 
@@ -461,7 +474,12 @@ class Trackship_MCP_OAuth {
 	 * @return void
 	 */
 	protected static function begin_consent() {
+		// The OAuth request's own query, from an AI client that has no WordPress session and
+		// so no nonce to send. Every value is checked on its own terms below, and this path
+		// only draws the screen -- nothing is acted on until handle_decision().
+		// phpcs:disable WordPress.Security.NonceVerification
 		$get = wp_unslash( $_GET );
+		// phpcs:enable WordPress.Security.NonceVerification
 		$client_id = isset( $get['client_id'] ) ? sanitize_text_field( (string) $get['client_id'] ) : '';
 		$redirect = isset( $get['redirect_uri'] ) ? self::clean_redirect( (string) $get['redirect_uri'] ) : '';
 		$type = isset( $get['response_type'] ) ? sanitize_text_field( (string) $get['response_type'] ) : '';
@@ -499,11 +517,16 @@ class Trackship_MCP_OAuth {
 				'redirect' => $redirect,
 				'state' => $state,
 				'challenge' => $challenge,
+				// Who was looking at the screen when it was drawn. Anyone at all can reach this
+				// far -- that is how a signed-out merchant is given a login form -- so it starts
+				// at nobody and is filled in by render_consent() once there is a signed-in person
+				// to record. handle_decision() will not act on an answer from anybody else.
+				'user_id' => 0,
 			),
 			self::CONSENT_TTL
 		);
 
-		self::render_consent( $nonce, $client['client_name'], '' );
+		self::render_consent( $nonce, $client['client_name'], '', $redirect );
 	}
 
 	/**
@@ -513,6 +536,12 @@ class Trackship_MCP_OAuth {
 	 * @return void
 	 */
 	protected static function handle_decision( $nonce ) {
+		// Checked before the password below is read, so this covers a forged sign-in as well
+		// as a forged answer.
+		if ( ! self::same_origin() ) {
+			self::render_dead_end( false );
+		}
+
 		$saved = get_transient( 'trackship_mcp_consent_' . $nonce );
 
 		if ( ! $saved ) {
@@ -539,7 +568,7 @@ class Trackship_MCP_OAuth {
 			);
 
 			if ( is_wp_error( $signed ) ) {
-				self::render_consent( $nonce, $saved['client_name'], __( 'That username or password was not right.', 'trackship-for-woocommerce' ) );
+				self::render_consent( $nonce, $saved['client_name'], __( 'That username or password was not right.', 'trackship-for-woocommerce' ), $saved['redirect'] );
 			}
 
 			// Round-trip through a fresh GET so the browser is holding the new cookie before
@@ -558,20 +587,51 @@ class Trackship_MCP_OAuth {
 		}
 
 		if ( ! is_user_logged_in() ) {
-			self::render_consent( $nonce, $saved['client_name'], __( 'Sign in to continue.', 'trackship-for-woocommerce' ) );
+			self::render_consent( $nonce, $saved['client_name'], __( 'Sign in to continue.', 'trackship-for-woocommerce' ), $saved['redirect'] );
 		}
 
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
 			self::render_consent(
 				$nonce,
 				$saved['client_name'],
-				__( 'This account cannot manage the store, so it cannot connect an assistant here. Sign in with an account that can.', 'trackship-for-woocommerce' )
+				__( 'This account cannot manage the store, so it cannot connect an assistant here. Sign in with an account that can.', 'trackship-for-woocommerce' ),
+				$saved['redirect']
 			);
+		}
+
+		// PROOF THAT THE MERCHANT MEANT THIS
+		//
+		// $nonce above is only the pending sign-in's name. begin_consent() hands it to
+		// whoever asks -- that is how a signed-out merchant reaches the login form -- so it
+		// says WHICH sign-in is being answered and never WHO answered it. On its own it let a
+		// page on another site post 'allow' using the merchant's cookies while they were
+		// simply reading it, and the store handed that page a token with the merchant's own
+		// reach over the shop. Both checks below exist to stop that.
+		//
+		// This nonce is a different thing: wp_create_nonce() ties it to the account and the
+		// session it was drawn for, and render_consent() is the only place one is ever
+		// printed. An answer without it did not come from this store's screen, so the screen
+		// is drawn again -- with a nonce this person can actually use -- rather than acted on.
+		$proof = isset( $_POST['trackship_mcp_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_POST['trackship_mcp_wpnonce'] ) ) : '';
+
+		if ( ! wp_verify_nonce( $proof, self::CONSENT_ACTION . $nonce ) ) {
+			self::render_consent(
+				$nonce,
+				$saved['client_name'],
+				__( 'Please confirm once more. That answer did not come from this screen, or the screen had been open too long.', 'trackship-for-woocommerce' ),
+				$saved['redirect']
+			);
+		}
+
+		// The nonce proves an account; this proves it is the same account the screen was
+		// drawn for, so a sign-in begun under one login cannot be finished under another.
+		if ( empty( $saved['user_id'] ) || (int) $saved['user_id'] !== get_current_user_id() ) {
+			self::render_dead_end( false );
 		}
 
 		if ( 'allow' !== $decision ) {
 			if ( '' === $decision ) {
-				self::render_consent( $nonce, $saved['client_name'], '' );
+				self::render_consent( $nonce, $saved['client_name'], '', $saved['redirect'] );
 			}
 
 			delete_transient( 'trackship_mcp_consent_' . $nonce );
@@ -867,7 +927,20 @@ class Trackship_MCP_OAuth {
 		exit;
 	}
 
-	protected static function render_consent( $nonce, $client, $error ) {
+	/**
+	 * Draw the consent screen.
+	 *
+	 * The only place a usable decision nonce is printed, and the only place the pending
+	 * sign-in learns who is looking at it. handle_decision() leans on both of those, so
+	 * every path that wants an answer has to come through here to get one.
+	 *
+	 * @param string $nonce The pending sign-in's name.
+	 * @param string $client The AI app's name, as it registered itself.
+	 * @param string $error Message to show above the form, or ''.
+	 * @param string $redirect Where the app asked to be sent back to, or ''.
+	 * @return void Never returns; the page ends here.
+	 */
+	protected static function render_consent( $nonce, $client, $error, $redirect = '' ) {
 		while ( ob_get_level() > 0 ) {
 			ob_end_clean();
 		}
@@ -879,6 +952,28 @@ class Trackship_MCP_OAuth {
 
 		$user = is_user_logged_in() ? wp_get_current_user() : null;
 		$store = get_bloginfo( 'name' );
+
+		// Record who is being asked, so handle_decision() can refuse an answer that comes
+		// back from anybody else. Rewriting the transient restarts its hour, which is what we
+		// want: the clock should run from the last time this person was actually looking.
+		if ( $user ) {
+			$pending = get_transient( 'trackship_mcp_consent_' . $nonce );
+
+			if ( is_array( $pending ) ) {
+				$pending['user_id'] = (int) $user->ID;
+				set_transient( 'trackship_mcp_consent_' . $nonce, $pending, self::CONSENT_TTL );
+			}
+		}
+
+		// Where a code would actually be sent. The app chose its own name, so the name proves
+		// nothing; the address it registered is the part a merchant can recognise -- or fail
+		// to, which is the point of showing it.
+		$where = '';
+
+		if ( '' !== (string) $redirect ) {
+			$host = wp_parse_url( $redirect, PHP_URL_HOST );
+			$where = is_string( $host ) && '' !== $host ? $host : (string) wp_parse_url( $redirect, PHP_URL_SCHEME );
+		}
 		?>
 		<!DOCTYPE html>
 		<html <?php language_attributes(); ?>>
@@ -908,6 +1003,18 @@ class Trackship_MCP_OAuth {
 
 				<form method="post" action="<?php echo esc_url( home_url( '/?' . self::CONSENT_ARG . '=1' ) ); ?>">
 					<input type="hidden" name="trackship_mcp_consent_nonce" value="<?php echo esc_attr( $nonce ); ?>" />
+					<?php wp_nonce_field( self::CONSENT_ACTION . $nonce, 'trackship_mcp_wpnonce', false ); ?>
+
+					<?php if ( '' !== $where ) : ?>
+						<p class="dest">
+							<span><?php esc_html_e( 'Sends you back to', 'trackship-for-woocommerce' ); ?></span>
+							<b><?php echo esc_html( $where ); ?></b>
+						</p>
+					<?php endif; ?>
+
+					<p class="warn">
+						<?php esc_html_e( 'Any app can ask, and every app picks its own name. If you did not just start this from the app yourself, close this page.', 'trackship-for-woocommerce' ); ?>
+					</p>
 
 					<?php if ( $user ) : ?>
 						<p class="who">
@@ -951,6 +1058,35 @@ class Trackship_MCP_OAuth {
 	| Helpers
 	|--------------------------------------------------------------------------
 	*/
+
+	/**
+	 * Whether this POST came from a page on this store.
+	 *
+	 * Browsers attach Origin to every cross-site form POST, and it carries no cookie, no
+	 * history and nothing of the person's, so reading it costs nothing. It is a second lock
+	 * rather than the lock: a request arriving without the header is passed through to the
+	 * nonce check instead of being refused, because proxies do strip it and refusing those
+	 * would shut honest merchants out of their own stores.
+	 *
+	 * @return bool
+	 */
+	protected static function same_origin() {
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated -- sanitised on the same line; it is then read as a host and never printed or stored.
+		$origin = isset( $_SERVER['HTTP_ORIGIN'] ) ? trim( sanitize_text_field( wp_unslash( $_SERVER['HTTP_ORIGIN'] ) ) ) : '';
+
+		if ( '' === $origin ) {
+			return true;
+		}
+
+		$theirs = wp_parse_url( $origin, PHP_URL_HOST );
+		$ours = wp_parse_url( home_url( '/' ), PHP_URL_HOST );
+
+		if ( ! is_string( $theirs ) || ! is_string( $ours ) ) {
+			return false;
+		}
+
+		return strtolower( $theirs ) === strtolower( $ours );
+	}
 
 	/**
 	 * Clean one redirect URI the way OAuth means it, not the way HTML means it.
@@ -1040,7 +1176,7 @@ class Trackship_MCP_OAuth {
 
 		$table = Trackship_MCP_Keys::clients_table();
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- table name is this package's own; the id is bound.
+		// phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- $table is $wpdb->prefix and a literal, from clients_table(); it never comes from a request. The client id is bound through prepare().
 		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE client_id = %s", $client_id ), ARRAY_A );
 
 		if ( ! $row ) {
@@ -1163,6 +1299,16 @@ class Trackship_MCP_OAuth {
 			}
 			.deny { background: #fff; border: 1px solid var(--ts-field); color: var(--ts-ink); }
 			.deny:hover, .deny:focus-visible { border-color: var(--ts-muted); outline: none; }
+			.dest {
+				display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ts-muted);
+				background: var(--ts-bg); border: 1px solid var(--ts-line); border-radius: 10px;
+				padding: 10px 12px; margin: 0 0 12px; overflow: hidden;
+			}
+			.dest b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+			.warn {
+				font-size: 12.5px; color: #8a5a00; background: #fff8e6; border: 1px solid #f3e0ad;
+				border-radius: 8px; padding: 10px 12px; margin: 0 0 16px;
+			}
 			.err { background: #fdecea; color: #b42318; border: 1px solid #f9d0cb; border-radius: 8px; padding: 10px 12px; margin: 0 0 18px; font-size: 14px; }
 			.note {
 				display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; color: var(--ts-muted);
