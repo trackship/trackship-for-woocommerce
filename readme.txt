@@ -4,9 +4,9 @@ Tags: parcel tracking, delivery tracking, tracking page, delivery notifications,
 Requires at least: 6.2
 Tested up to: 7.2.0
 Requires PHP: 7.4
-Stable tag: 2.0.9
+Stable tag: 2.1.0
 WC requires at least: 5.0
-WC tested up to: 11.3.0
+WC tested up to: 11.3.1
 License: GPLv2
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -169,13 +169,15 @@ No. You can fully test out TrackShip and all the features with the free trial Tr
 
 == Changelog ==
 = 2.1.0 - 2026-12-08 =
-* Security - Fixed a cross-site request forgery flaw on the AI Assistant connection screen. A crafted page could use a signed-in store manager’s browser to approve an AI app they had never heard of, giving it an access token with their reach over the store. The screen now carries a WordPress nonce tied to the account it was drawn for, only answers from that account are acted on, and cross-site submissions are refused outright. Stores that never switched the AI Assistant on were not affected. Reported by Zahid Abbasi via Patchstack.
+* Security - Fixed a cross-site request forgery flaw on the AI Assistant connection screen. A crafted page could use a signed-in store manager’s browser to approve an AI app they had never heard of, giving it an access token with their reach over the store. The screen now carries a WordPress nonce tied to the account it was drawn for, only answers from that account are acted on, and cross-site submissions are refused outright. Stores that never switched the AI Assistant on were not affected.
 * Update - The AI Assistant connection screen now shows the address an app would send you back to, and warns that any app can ask and that apps name themselves.
 * New - Added an optional Klaviyo private API key on the Integrations tab. When it is set, shipment events are sent to Klaviyo's authenticated server endpoint, which is not subject to the domain allowlist on a public key, and the Klaviyo plugin is no longer required.
 * Update - Redesigned the Integrations tab as a card grid, with an Edit Integration dialog for switching an integration on and entering its credentials.
 * Fix - Klaviyo events no longer fail on stores that restrict their public API key to specific domains.
 * Update - Klaviyo events now use API revision 2026-10-15.
 * Update - Klaviyo logging now records which endpoint was called and which key was used, the HTTP status and Klaviyo’s error response, with guidance for a rejected key or a missing scope. Successful events are logged only with WP_DEBUG on, or with the trackship_klaviyo_log_requests filter.
+* Compatibility - Verified compatibility with WooCommerce version 11.3.1.
+* Compatibility - Verified compatibility with WordPress version 7.2.0.
 
 = 2.0.9 - 2026-11-18 =
 * New - Added Gmail schema markup to shipment status emails, so the order items and tracking details appear in the Gmail inbox view.
