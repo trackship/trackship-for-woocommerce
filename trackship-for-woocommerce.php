@@ -2,14 +2,14 @@
 /**
  * Plugin Name: TrackShip for WooCommerce
  * Description: TrackShip for WooCommerce integrates TrackShip into your WooCommerce Store and auto-tracks your orders, automates your post-shipping workflow and allows you to provide a superior Post-Purchase experience to your customers.
- * Version: 2.1.0
+ * Version: 2.1.1
  * Author: TrackShip
  * Author URI: https://trackship.com/
  * License: GPL-2.0+
  * License URI:
  * Text Domain: trackship-for-woocommerce
  * Domain Path: /language/
- * WC tested up to: 11.3.1
+ * WC tested up to: 11.3.2
  * Requires Plugins: woocommerce
 */
 
@@ -24,7 +24,7 @@ class Trackship_For_Woocommerce {
 	 *
 	 * @var string
 	*/
-	public $version = '2.1.0';
+	public $version = '2.1.1';
 	public $plugin_path;
 	public $ts_install;
 	public $ts_actions;
@@ -437,7 +437,7 @@ class Trackship_For_Woocommerce {
 	 * authenticated server endpoint instead, and that needs nothing from the plugin, so a
 	 * store can send events to Klaviyo without it installed.
 	 *
-	 * @since 2.1.0
+	 * @since 2.1.1
 	 * @return bool
 	*/
 	public function is_klaviyo_integration_available() {
