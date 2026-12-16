@@ -47,7 +47,7 @@ TrackShip auto-tracks shipments with more than 1,000 carriers worldwide. A selec
 * **Southeast Asia & Oceania** — Singapore Post, Pos Malaysia, J&T Express, Ninja Van, Thailand Post, Australia Post, New Zealand Post
 * **Middle East & Africa** — Aramex, Emirates Post, Israel Post, PTT, South African Post Office
 
-[See the complete carrier list](https://trackship.com/shipping-providers/). If yours is missing, [request it here](https://feedback.zorem.com/trackship).
+[See the complete carrier list](https://trackship.com/shipping-providers/). If yours is missing, [suggest a shipping carrier](https://my.trackship.com/feedback/suggest-a-shipping-carrier).
 
 = Who Uses TrackShip =
 
@@ -144,7 +144,7 @@ You can trigger these orders to TrackShip by using the [Get Shipment Status](htt
 TrackShip checks the shipment status with the shipping providers APIs every 2-4 hours. We check for updates more often once the package is in the "unknown" status, until the first tracking event is received from the providers API and when the shipment is out for delivery.
 
 = Which shipping providers (carriers) do you support? =
-TrackShip supports 1000+ [shipping providers](https://trackship.com/shipping-providers/) around the globe. If you cannot find your carrier on the supported shipping providers list, you can [suggest one here](https://feedback.zorem.com/trackship).
+TrackShip supports 1000+ [shipping providers](https://trackship.com/shipping-providers/) around the globe. If you cannot find your carrier on the supported shipping providers list, you can [suggest a shipping carrier](https://my.trackship.com/feedback/suggest-a-shipping-carrier).
 
 = Do you show the shipment status for orders on WooCommerce admin? =
 Yes, TrackShip adds a Shipment Status column on your orders admin and displays the shipment tracking status, last update date, and the Est Delivery Date for every order that you shipped after connecting your store.
