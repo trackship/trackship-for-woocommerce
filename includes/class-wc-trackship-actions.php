@@ -881,15 +881,33 @@ class WC_Trackship_Actions { // phpcs:ignore WordPress.NamingConventions.PrefixA
 		return get_option('time_format');
 	}
 	
+	/**
+	 * Label an estimated delivery date, saying "Today" when it is the store's own date.
+	 *
+	 * est_delivery_date is a DATE column -- a calendar date carrying no time and no
+	 * zone -- so it is read back in the frame it was written in and never shifted.
+	 * "Today", though, has to mean today where the store is. This read the server's
+	 * UTC clock, so a store west of Greenwich began labelling tomorrow's delivery
+	 * "Today" the moment UTC rolled over: from 4pm local in America/Los_Angeles.
+	 *
+	 * The two dates are compared as Y-m-d so the answer does not depend on the display
+	 * format the store has chosen.
+	 *
+	 * @param string $est_delivery_date Estimated delivery date, Y-m-d.
+	 * @return string The formatted date, 'Today', or '' if the date cannot be read.
+	 */
 	public function get_est_delivery( $est_delivery_date ) {
-		$date_format = $this->get_date_format();
-		$today_date = gmdate($date_format);
-		$est_delivery_date1 = gmdate( $date_format, strtotime($est_delivery_date) ) ;
-		if ( $today_date == $est_delivery_date1 ) {
-			return 'Today';
-		} else {
-			return $est_delivery_date1;
+		$timestamp = strtotime( $est_delivery_date );
+
+		if ( ! $timestamp ) {
+			return '';
 		}
+
+		if ( wp_date( 'Y-m-d' ) === gmdate( 'Y-m-d', $timestamp ) ) {
+			return 'Today';
+		}
+
+		return gmdate( $this->get_date_format(), $timestamp );
 	}
 	
 	/**
