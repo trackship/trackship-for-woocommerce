@@ -513,12 +513,24 @@ div.shipment-header {
 	align-items: center;
 	justify-content: space-between;
 	padding-bottom: 0;
+	/* A long estimated delivery date -- a full weekday name, or a translated label --
+	   used to leave no room for the Overview/Journey tabs beside it. Without wrapping,
+	   flex shrank both instead: the tabs collapsed into a vertical stack and the date
+	   broke across three lines. Let the tabs drop to their own line instead. */
+	flex-wrap: wrap;
+	gap: 10px;
+}
+/* Beats the shrink that stacked "Overview" above "Journey". Scoped to this section:
+   the same switch is also rendered inside .tracking_widget_tracking_events_section,
+   which is a block container where its float: right still does the work. */
+.est_delivery_section .tracking_details_switch {
+	flex: 0 0 auto;
 }
 .est_delivery_section span.est-delivery-date {
 	background: #4caf5080;
 	padding: 7px 12px;
 	border-radius: 5px;
-	font-size: 18px;
+	font-size: 16px;
 	display: inline-block;
 }
 .est_delivery_section span.est-delivery-date.pre_transit {
