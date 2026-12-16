@@ -436,14 +436,13 @@ table.form-table .shipment-status-label.woocommerce-help-tip:after {
 .shipment-status-email-table tr td:last-child {
 	text-align: right;
 }
-.shipment-status-email-table tr.disable {
-	opacity: 0.7;
-}
-.shipment-status-email-table tr.disable td:last-child .edit_customizer_a {
-	pointer-events: none;
-}
-#trackship_late_shipments_form .shipment-status-email-table tr.disable td:last-child .edit_customizer_a {
-	pointer-events: all;
+/* A switched-off row is dimmed by fading its label, not the whole <tr>.
+   opacity on the row opens a stacking context its children cannot climb back out of,
+   so the customizer gear greyed out with everything else and was additionally given
+   pointer-events: none. Both are gone: the gear has to stay legible and clickable so
+   the email can be designed before the notification is switched on. */
+.shipment-status-email-table tr.disable .status-label-column {
+	opacity: 0.55;
 }
 .admin_notifications_div {
 	margin-bottom: 15px;
@@ -3774,9 +3773,6 @@ TrackShip Settings Page (trackship-for-woocommerce)
 	background-repeat: no-repeat;
 	background-position: center;
 	background-size: 11px;
-}
-.trackship_page_trackship-for-woocommerce .shipment-status-email-table tr.disable {
-	opacity: 0.55;
 }
 /* Gear / customizer icon */
 .trackship_page_trackship-for-woocommerce .form-table.shipment-status-email-table .edit_customizer_a {
