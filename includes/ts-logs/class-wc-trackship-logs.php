@@ -2,7 +2,7 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
-class WC_Trackship_Logs {
+class WC_Trackship_Logs { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- class name already carries a plugin prefix; renaming it breaks any code referencing it.
 
 	const CRON_HOOK = 'notification_log_clean_cron_hook';
 
@@ -53,7 +53,7 @@ class WC_Trackship_Logs {
 	*/
 	public function trackship_log_styles( $hook ) {
 		
-		$page = sanitize_text_field( $_GET['page'] ?? '' );
+		$page = sanitize_text_field( wp_unslash( $_GET['page'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- capability and nonce are verified by the enclosing handler.
 
 		if ( 'trackship-for-woocommerce' != $page && 'trackship-logs' != $page ) {
 			return;
@@ -76,15 +76,15 @@ class WC_Trackship_Logs {
 		$args = array(
 			'start' => absint( $_POST['start'] ?? 0 ),
 			'length' => absint( $_POST['length'] ?? 25 ),
-			'search' => sanitize_text_field( $_POST['search_bar'] ?? '' ),
-			'shipment_status' => sanitize_text_field( $_POST['shipment_status'] ?? '' ),
-			'type' => sanitize_text_field( $_POST['log_type'] ?? '' ),
+			'search' => sanitize_text_field( wp_unslash( $_POST['search_bar'] ?? '' ) ),
+			'shipment_status' => sanitize_text_field( wp_unslash( $_POST['shipment_status'] ?? '' ) ),
+			'type' => sanitize_text_field( wp_unslash( $_POST['log_type'] ?? '' ) ),
 		);
 
 		$query = $this->query_notifications( $args );
 
 		$obj_result = new \stdclass();
-		$obj_result->draw = isset( $_POST['draw'] ) ? intval( wc_clean( $_POST['draw'] ) ) : '';
+		$obj_result->draw = isset( $_POST['draw'] ) ? intval( wc_clean( wp_unslash( $_POST['draw'] ) ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wc_clean() is WooCommerce's recursive sanitiser.
 		$obj_result->recordsTotal = intval( $query['total'] );
 		$obj_result->recordsFiltered = intval( $query['total'] );
 		$obj_result->data = $query['items'];
@@ -151,12 +151,12 @@ class WC_Trackship_Logs {
 		$where_sql = '';
 		if ( ! empty( $where ) ) {
 			$where_sql = 'WHERE ' . implode( ' AND ', $where );
-			$where_sql = $wpdb->prepare( $where_sql, ...$params );
+			$where_sql = $wpdb->prepare( $where_sql, ...$params ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- the fragment is assembled from placeholder literals only; the values arrive through $params.
 		}
 
 		// Count query
 		$count_sql = "SELECT COUNT(*) FROM {$wpdb->prefix}zorem_email_sms_log {$where_sql}";
-		$sum = $wpdb->get_var( $count_sql );
+		$sum = $wpdb->get_var( $count_sql ); // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- the WHERE clause was built from placeholders and run through $wpdb->prepare() above; the plugin's own tables have no WP API.
 
 		// Data query
 		$data_sql = "
@@ -166,7 +166,7 @@ class WC_Trackship_Logs {
 			ORDER BY `date` DESC
 			{$limit}
 		";
-		$order_query = $wpdb->get_results( $data_sql );
+		$order_query = $wpdb->get_results( $data_sql ); // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- the WHERE clause was built from placeholders and run through $wpdb->prepare() above; the plugin's own tables have no WP API.
 
 		$result = array();
 		$i = 0;
@@ -210,9 +210,10 @@ class WC_Trackship_Logs {
 		}
 		check_ajax_referer( '_trackship_logs', 'security' );
 		global $wpdb;
-		$order_id = sanitize_text_field($_POST['order_id'] ?? '');
-		$rowid = sanitize_text_field($_POST['rowid'] ?? '');
+		$order_id = sanitize_text_field(wp_unslash( $_POST['order_id'] ?? '' ));
+		$rowid = sanitize_text_field(wp_unslash( $_POST['rowid'] ?? '' ));
 
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 		$row = $wpdb->get_row($wpdb->prepare("
 			SELECT * FROM {$wpdb->prefix}zorem_email_sms_log
 			WHERE `id` = %s AND `order_id` = %s

@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Adds the individual sections, settings, and controls to the theme customizer
  */
-class TSWC_Email_Customizer_Preview {
+class TSWC_Email_Customizer_Preview { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- class name already carries a plugin prefix; renaming it breaks any code referencing it.
 
 	public $status;
 
@@ -49,7 +49,7 @@ class TSWC_Email_Customizer_Preview {
 			<div>
 				<?php self::preview_email(); ?>
 			</div>
-			<?php do_action( 'woomail_footer' ); ?>
+			<?php /* phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- hook belongs to WooCommerce or another plugin; the name is not ours to change. */ do_action( 'woomail_footer' ); ?>
 		</body>
 		<?php
 		exit;
@@ -82,8 +82,7 @@ class TSWC_Email_Customizer_Preview {
 		$plain_text = false;
 		$email = '';
 		
-		// get the preview email subject
-		$email_heading = __( $email_heading, 'trackship-for-woocommerce' );
+		// the heading comes from the merchant's own email settings, so it is used as it stands
 		//ob_start();
 		
 		$message = wc_trackship_email_manager()->email_content( $email_content, $preview_id, $order );
@@ -92,7 +91,7 @@ class TSWC_Email_Customizer_Preview {
 		$tracking_items = trackship_admin_customizer()->get_tracking_items_for_preview( $preview_id );
 		
 		$local_template	= get_stylesheet_directory() . '/woocommerce/emails/tracking-info.php';
-		if ( file_exists( $local_template ) && is_writable( $local_template ) ) {
+		if ( file_exists( $local_template ) ) {
 			$message .= wc_get_template_html( 'emails/tracking-info.php', array(
 				'tracking_items'	=> $tracking_items,
 				'shipment_row'		=> $shipment_row,
@@ -164,7 +163,7 @@ class TSWC_Email_Customizer_Preview {
 			$message = $mailer->wrap_message( $email_heading, $message );
 		}
 
-		$message = apply_filters( 'woocommerce_mail_content', $email->style_inline( $message ) );
+		$message = apply_filters( 'woocommerce_mail_content', $email->style_inline( $message ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- hook belongs to WooCommerce or another plugin; the name is not ours to change.
 		$message = apply_filters( 'trackship_mail_content', $message, $email_heading, $preview_id, 'shipment_email', $status );
 		echo wp_kses_post($message);
 	}

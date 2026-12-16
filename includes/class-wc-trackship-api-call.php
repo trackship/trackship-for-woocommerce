@@ -2,7 +2,7 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
-class WC_TrackShip_Api_Call {
+class WC_TrackShip_Api_Call { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- class name already carries a plugin prefix; renaming it breaks any code referencing it.
 	
 	public function __construct() {
 		
@@ -46,7 +46,7 @@ class WC_TrackShip_Api_Call {
 				} else {
 					$tracking_provider = $val['custom_tracking_provider'];
 				}
-				$tracking_provider = apply_filters( 'convert_provider_name_to_slug', $tracking_provider );
+				$tracking_provider = apply_filters( 'convert_provider_name_to_slug', $tracking_provider ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- documented public hook; renaming it breaks customer integrations.
 				$tracking_provider = 'fastway-au' == $tracking_provider ? 'aramex-au' : $tracking_provider;
 				
 				/**
@@ -59,7 +59,7 @@ class WC_TrackShip_Api_Call {
 				 * @param string $tracking_provider Shipping provider slug.
 				 * @param int $order_id WooCommerce order id.
 				 */
-				$bool = apply_filters( 'exclude_to_send_data_for_provider', true, $tracking_provider, $order_id );
+				$bool = apply_filters( 'exclude_to_send_data_for_provider', true, $tracking_provider, $order_id ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- documented public hook; renaming it breaks customer integrations.
 				if ( !$bool ) {
 					continue;
 				}

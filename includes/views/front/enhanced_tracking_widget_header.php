@@ -14,13 +14,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<div class="tracking_number_div">
 			<ul>
 				<li>
-					<span class="tracking_page_provider_name"><?php echo esc_html( trackship_for_woocommerce()->actions->get_provider_name( apply_filters( 'ast_provider_title', $provider_name ) ) ); ?></span>
+					<span class="tracking_page_provider_name"><?php echo esc_html( trackship_for_woocommerce()->actions->get_provider_name( /* phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- hook belongs to WooCommerce or another plugin; the name is not ours to change. */ apply_filters( 'ast_provider_title', $provider_name ) ) ); ?></span>
 				</li>
 				<li>
 					<?php if ( $ts_link_to_carrier && $tracking_link ) { ?>
-						<a href="<?php echo esc_url( $tracking_link ); ?>" target="blank"><strong><?php esc_html_e( $tracking_number ); ?></strong></a>
+						<a href="<?php echo esc_url( $tracking_link ); ?>" target="blank"><strong><?php echo esc_html( $tracking_number ); ?></strong></a>
 					<?php } else { ?>
-						<strong><?php esc_html_e( $tracking_number ); ?></strong>
+						<strong><?php echo esc_html( $tracking_number ); ?></strong>
 					<?php } ?>
 				</li>
 			</ul>

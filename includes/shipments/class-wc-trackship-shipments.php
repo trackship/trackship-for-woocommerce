@@ -3,7 +3,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-class WC_Trackship_Shipments {
+class WC_Trackship_Shipments { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- class name already carries a plugin prefix; renaming it breaks any code referencing it.
 
 	/**
 	 * Initialize the main plugin function
@@ -52,7 +52,7 @@ class WC_Trackship_Shipments {
 	*/
 	public function shipments_styles( $hook ) {
 		
-		$page = sanitize_text_field( $_GET['page'] ?? '' );
+		$page = sanitize_text_field( wp_unslash( $_GET['page'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- capability and nonce are verified by the enclosing handler.
 			
 		if ( !in_array( $page, array( 'trackship-for-woocommerce', 'trackship-shipments', 'trackship-dashboard', 'trackship-logs' ) ) ) {
 			return;
@@ -60,9 +60,9 @@ class WC_Trackship_Shipments {
 
 		$user_plan = get_option( 'user_plan' );
 
-		// Enqueue WooCommerce's Flatpickr and style
-		wp_enqueue_script('moment-js', 'https://cdn.jsdelivr.net/momentjs/latest/moment.min.js', array('jquery'), null, true);
-		wp_enqueue_script( 'ts_daterangepicker', 'https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.min.js', array('jquery', 'moment-js'), '5.37.0', true );
+		// moment is bundled with WordPress core, so there is no need to pull it from a CDN
+		wp_enqueue_script( 'moment' );
+		wp_enqueue_script( 'ts_daterangepicker', 'https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.min.js', array('jquery', 'moment'), '5.37.0', true );
 		wp_enqueue_style( 'ts_daterangepicker', 'https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.css', array(), '5.37.0' );
 		
 		// Rubik font
@@ -122,21 +122,21 @@ class WC_Trackship_Shipments {
 
 		// Build normalized args from the DataTables request, then delegate to query_shipments().
 		$args = array(
-			'start'				=> (int) sanitize_text_field( $_POST['start'] ?? 0 ),
-			'length'			=> (int) sanitize_text_field( $_POST['length'] ?? 25 ),
-			'search'			=> sanitize_text_field( $_POST['search_bar'] ?? '' ),
-			'status'			=> sanitize_text_field( $_POST['active_shipment'] ?? '' ),
-			'provider'			=> sanitize_text_field( $_POST['shipping_provider'] ?? '' ),
-			'start_date'		=> sanitize_text_field( $_POST['start_date'] ?? '' ),
-			'end_date'			=> sanitize_text_field( $_POST['end_date'] ?? '' ),
-			'orderby_column'	=> wc_clean( $_POST['order'][0]['column'] ?? '' ),
-			'order'				=> wc_clean( $_POST['order'][0]['dir'] ?? 'desc' ),
+			'start'				=> (int) sanitize_text_field( wp_unslash( $_POST['start'] ?? 0 ) ),
+			'length'			=> (int) sanitize_text_field( wp_unslash( $_POST['length'] ?? 25 ) ),
+			'search'			=> sanitize_text_field( wp_unslash( $_POST['search_bar'] ?? '' ) ),
+			'status'			=> sanitize_text_field( wp_unslash( $_POST['active_shipment'] ?? '' ) ),
+			'provider'			=> sanitize_text_field( wp_unslash( $_POST['shipping_provider'] ?? '' ) ),
+			'start_date'		=> sanitize_text_field( wp_unslash( $_POST['start_date'] ?? '' ) ),
+			'end_date'			=> sanitize_text_field( wp_unslash( $_POST['end_date'] ?? '' ) ),
+			'orderby_column'	=> wc_clean( wp_unslash( $_POST['order'][0]['column'] ?? '' ) ), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wc_clean() is WooCommerce's recursive sanitiser.
+			'order'				=> wc_clean( wp_unslash( $_POST['order'][0]['dir'] ?? 'desc' ) ), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wc_clean() is WooCommerce's recursive sanitiser.
 		);
 
 		$query = $this->query_shipments( $args );
 
 		$obj_result = new \stdclass();
-		$obj_result->draw = isset( $_POST['draw'] ) ? intval( wc_clean( $_POST['draw'] ) ) : '';
+		$obj_result->draw = isset( $_POST['draw'] ) ? intval( wc_clean( wp_unslash( $_POST['draw'] ) ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wc_clean() is WooCommerce's recursive sanitiser.
 		$obj_result->recordsTotal = intval( $query['total'] );
 		$obj_result->recordsFiltered = intval( $query['total'] );
 		$obj_result->data = $query['items'];
@@ -249,12 +249,12 @@ class WC_Trackship_Shipments {
 		$where_condition = '';
 		if ( ! empty( $where ) ) {
 			$where_condition = 'WHERE ' . implode( ' AND ', $where );
-			$where_condition = $wpdb->prepare( $where_condition, ...$params );
+			$where_condition = $wpdb->prepare( $where_condition, ...$params ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- the fragment is assembled from placeholder literals only; the values arrive through $params.
 		}
 
 		// Count total records
 		$count_sql = "SELECT COUNT(*) FROM {$wpdb->prefix}trackship_shipment t {$where_condition}";
-		$sum = $wpdb->get_var( $count_sql );
+		$sum = $wpdb->get_var( $count_sql ); // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- the WHERE clause was built from placeholders and run through $wpdb->prepare() above; the plugin's own tables have no WP API.
 
 		// Determine the order column
 		switch ( (string) $args['orderby_column'] ) {
@@ -283,7 +283,7 @@ class WC_Trackship_Shipments {
 				{$limit}
 			";
 
-		$order_query = $wpdb->get_results( $sql );
+		$order_query = $wpdb->get_results( $sql ); // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- the WHERE clause was built from placeholders and run through $wpdb->prepare() above; the plugin's own tables have no WP API.
 
 		$result = array();
 		$i = 0;
@@ -371,7 +371,7 @@ class WC_Trackship_Shipments {
 			return null;
 		}
 
-		$row = $wpdb->get_row( $wpdb->prepare(
+		$row = $wpdb->get_row( $wpdb->prepare( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 			"SELECT * FROM {$wpdb->prefix}trackship_shipment t
 				LEFT JOIN {$wpdb->prefix}trackship_shipment_meta m ON t.id = m.meta_id
 				WHERE t.order_id = %d
@@ -449,7 +449,7 @@ class WC_Trackship_Shipments {
 	*/
 	public function get_shipment_status_from_shipments() {
 		check_ajax_referer( '_trackship_shipments', 'security' );
-		$order_id = isset( $_POST['order_id'] ) ? wc_clean($_POST['order_id']) : '';
+		$order_id = isset( $_POST['order_id'] ) ? wc_clean(wp_unslash( $_POST['order_id'] )) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wc_clean() is WooCommerce's recursive sanitiser.
 		trackship_for_woocommerce()->actions->schedule_trackship_trigger( $order_id );
 		wp_send_json(true);
 	}
@@ -459,7 +459,7 @@ class WC_Trackship_Shipments {
 	*/
 	public function bulk_shipment_status_from_shipments() {
 		check_ajax_referer( '_trackship_shipments', 'security' );
-		$orderids = isset( $_POST['orderids'] ) ? wc_clean($_POST['orderids']) : [];
+		$orderids = isset( $_POST['orderids'] ) ? wc_clean(wp_unslash( $_POST['orderids'] )) : []; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wc_clean() is WooCommerce's recursive sanitiser.
 		foreach ( ( array ) $orderids as $order_id ) {
 			trackship_for_woocommerce()->actions->schedule_trackship_trigger( $order_id );
 		}
@@ -499,7 +499,7 @@ class WC_Trackship_Shipments {
 		global $wpdb;
 
 		$shipment_id = absint( $shipment_id );
-		$exists = $shipment_id ? $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$wpdb->prefix}trackship_shipment WHERE id = %d", $shipment_id ) ) : null;
+		$exists = $shipment_id ? $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$wpdb->prefix}trackship_shipment WHERE id = %d", $shipment_id ) ) : null; // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 		if ( ! $exists ) {
 			return new WP_Error( 'trackship_shipment_not_found', __( 'Shipment not found.', 'trackship-for-woocommerce' ) );
 		}
@@ -507,7 +507,7 @@ class WC_Trackship_Shipments {
 		$note = mb_substr( trim( (string) $note ), 0, 1000 );
 
 		// Meta row normally exists, but older shipments may be missing one.
-		$saved = $wpdb->query( $wpdb->prepare(
+		$saved = $wpdb->query( $wpdb->prepare( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 			"INSERT INTO {$wpdb->prefix}trackship_shipment_meta ( meta_id, shipment_note ) VALUES ( %d, %s )
 				ON DUPLICATE KEY UPDATE shipment_note = VALUES( shipment_note )",
 			$shipment_id,

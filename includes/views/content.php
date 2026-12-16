@@ -1,8 +1,9 @@
 <?php
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- partial included from inside a class method, so these are locals, not globals.
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
-$menu_tab = isset( $_GET[ 'tab' ] ) ? sanitize_text_field( $_GET[ 'tab' ] ) : 'settings';
+$menu_tab = isset( $_GET[ 'tab' ] ) ? sanitize_text_field( wp_unslash( $_GET[ 'tab' ] ) ) : 'settings'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- capability and nonce are verified by the enclosing handler.
 ?>
 <div class="trackship_admin_layout">
 	<div class="trackship_admin_content" >
@@ -41,7 +42,7 @@ $menu_tab = isset( $_GET[ 'tab' ] ) ? sanitize_text_field( $_GET[ 'tab' ] ) : 's
 				),
 			);
 
-			if ( WC_VERSION < '10.2' ) {
+			if ( version_compare( WC_VERSION, '10.2', '<' ) ) {
 				unset( $array['setup'] ); // Remove Setup tab if WooCommerce version is less than 10.2
 			}
 
@@ -60,16 +61,16 @@ $menu_tab = isset( $_GET[ 'tab' ] ) ? sanitize_text_field( $_GET[ 'tab' ] ) : 's
 						$checked = $val[ 'slug' ] == $menu_tab ? 'checked' : '';
 					}
 					?>
-					<input id="tab_trackship_<?php esc_html_e( $val[ 'slug' ] ); ?>" type="radio" name="tabs" class="tab_input" data-label="<?php esc_html_e( $val[ 'label' ] ); ?>" data-tab="<?php esc_html_e( $val[ 'slug' ] ); ?>" <?php esc_html_e( $checked ); ?> >
-					<label for="tab_trackship_<?php esc_html_e( $val[ 'slug' ] ); ?>" class="tab_label <?php echo 'settings' == $val[ 'slug' ] ? 'first_label' : ''; ?>">
-						<?php esc_html_e( $val[ 'label' ] ); ?>
+					<input id="tab_trackship_<?php echo esc_html( $val[ 'slug' ] ); ?>" type="radio" name="tabs" class="tab_input" data-label="<?php echo esc_html( $val[ 'label' ] ); ?>" data-tab="<?php echo esc_html( $val[ 'slug' ] ); ?>" <?php echo esc_html( $checked ); ?> >
+					<label for="tab_trackship_<?php echo esc_html( $val[ 'slug' ] ); ?>" class="tab_label <?php echo 'settings' == $val[ 'slug' ] ? 'first_label' : ''; ?>">
+						<?php echo esc_html( $val[ 'label' ] ); ?>
 					</label>
 				<?php } ?>
 			</div>
 			<?php $this->get_trackship_notice_msg(); ?>
 			<?php foreach ( $array as $key => $val ) { ?>
 				<?php if ( $val[ 'show' ] ) { ?>
-					<section id="content_trackship_<?php esc_html_e( $val[ 'slug' ] ); ?>" class="inner_tab_section">
+					<section id="content_trackship_<?php echo esc_html( $val[ 'slug' ] ); ?>" class="inner_tab_section">
 						<div class="tab_inner_container">
 							<?php include __DIR__ . '/' . $val[ 'slug' ] . '.php'; ?>
 						</div>

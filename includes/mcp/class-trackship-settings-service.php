@@ -295,7 +295,7 @@ class Trackship_Settings_Service {
 	 */
 	private function get_valid_provider_slugs() {
 		global $wpdb;
-		$slugs = $wpdb->get_col( "SELECT ts_slug FROM {$wpdb->prefix}trackship_shipping_provider" );
+		$slugs = $wpdb->get_col( "SELECT ts_slug FROM {$wpdb->prefix}trackship_shipping_provider" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 		return is_array( $slugs ) ? $slugs : array();
 	}
 

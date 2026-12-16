@@ -89,7 +89,7 @@ if ( ! class_exists( 'SMSWOO_Sms_Gateway' ) ) {
 		 */
 		public function write_log( $args ) {
 
-			if ( ! apply_filters( 'ts_sms_wc_log', true ) ) {
+			if ( ! apply_filters( 'ts_sms_wc_log', true ) ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- documented public hook; renaming it breaks customer integrations.
 				return;
 			}
 

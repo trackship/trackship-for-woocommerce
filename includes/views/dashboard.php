@@ -1,4 +1,5 @@
 <?php
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- partial included from inside a class method, so these are locals, not globals.
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -11,12 +12,12 @@ if ( !get_trackship_settings( 'wc_admin_notice', '') ) {
 }
 
 global $wpdb;
-if ( !$wpdb->query( $wpdb->prepare( 'show tables like %s', $wpdb->prefix . 'trackship_shipment' ) ) ) {
+if ( !$wpdb->query( $wpdb->prepare( 'show tables like %s', $wpdb->prefix . 'trackship_shipment' ) ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 	esc_html_e( 'TrackShip Shipments database table does not exist.', 'trackship-for-woocommerce' );
 	return;
 }
 
-if ( !$wpdb->query( $wpdb->prepare( 'show tables like %s', $wpdb->prefix . 'trackship_shipment_meta' ) ) ) {
+if ( !$wpdb->query( $wpdb->prepare( 'show tables like %s', $wpdb->prefix . 'trackship_shipment_meta' ) ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 	esc_html_e( 'TrackShip Shipments meta database table does not exist.', 'trackship-for-woocommerce' );
 	return;
 }
@@ -25,6 +26,7 @@ $late_ship_day = get_trackship_settings( 'late_shipments_days', 7);
 $days = $late_ship_day - 1 ;
 $from_date = gmdate('Y-m-d', strtotime('today -30 days'));
 
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 $results = $wpdb->get_row($wpdb->prepare("
 SELECT
 	SUM( IF( shipping_length > %d, 1, 0 ) ) as late_shipment,
@@ -38,7 +40,7 @@ $tracking_issues = $results['tracking_issues'];
 $return_to_sender_shipment = $results['return_to_sender_shipment'];
 
 /* ---------- Analytics data for the dashboard insight sections (all-time) ---------- */
-$tsd_status_rows = $wpdb->get_results( "SELECT shipment_status status, COUNT(*) c FROM {$wpdb->prefix}trackship_shipment GROUP BY shipment_status", ARRAY_A );
+$tsd_status_rows = $wpdb->get_results( "SELECT shipment_status status, COUNT(*) c FROM {$wpdb->prefix}trackship_shipment GROUP BY shipment_status", ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 
 $tsd_status_map = array(
 	'delivered'			=> array( __( 'Delivered', 'trackship-for-woocommerce' ),		'#16a34a' ),
@@ -88,19 +90,19 @@ if ( count( $tsd_status ) > 6 ) {
 	$tsd_status = $tsd_keep;
 }
 
-$tsd_carriers = $wpdb->get_results( "SELECT shipping_provider p, COUNT(*) c FROM {$wpdb->prefix}trackship_shipment WHERE shipping_provider <> '' AND shipping_provider IS NOT NULL GROUP BY shipping_provider ORDER BY c DESC LIMIT 5", ARRAY_A );
-$tsd_countries = $wpdb->get_results( "SELECT shipping_country co, COUNT(*) c FROM {$wpdb->prefix}trackship_shipment WHERE shipping_country <> '' AND shipping_country IS NOT NULL GROUP BY shipping_country ORDER BY c DESC LIMIT 5", ARRAY_A );
+$tsd_carriers = $wpdb->get_results( "SELECT shipping_provider p, COUNT(*) c FROM {$wpdb->prefix}trackship_shipment WHERE shipping_provider <> '' AND shipping_provider IS NOT NULL GROUP BY shipping_provider ORDER BY c DESC LIMIT 5", ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
+$tsd_countries = $wpdb->get_results( "SELECT shipping_country co, COUNT(*) c FROM {$wpdb->prefix}trackship_shipment WHERE shipping_country <> '' AND shipping_country IS NOT NULL GROUP BY shipping_country ORDER BY c DESC LIMIT 5", ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 
-$tsd_kpi = $wpdb->get_row( "SELECT COUNT(*) total, SUM(shipment_status='delivered') delivered, AVG(NULLIF(shipping_length,'')) avg_len, SUM(shipment_status='delivered' AND est_delivery_date IS NOT NULL AND last_event_time IS NOT NULL AND DATE(last_event_time) <= est_delivery_date) ontime, SUM(shipment_status='delivered' AND est_delivery_date IS NOT NULL) delivered_with_est FROM {$wpdb->prefix}trackship_shipment", ARRAY_A );
+$tsd_kpi = $wpdb->get_row( "SELECT COUNT(*) total, SUM(shipment_status='delivered') delivered, AVG(NULLIF(shipping_length,'')) avg_len, SUM(shipment_status='delivered' AND est_delivery_date IS NOT NULL AND last_event_time IS NOT NULL AND DATE(last_event_time) <= est_delivery_date) ontime, SUM(shipment_status='delivered' AND est_delivery_date IS NOT NULL) delivered_with_est FROM {$wpdb->prefix}trackship_shipment", ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 $tsd_avg_transit = ! empty( $tsd_kpi['avg_len'] ) ? round( (float) $tsd_kpi['avg_len'], 1 ) : 0;
 $tsd_ontime_pct = ! empty( $tsd_kpi['delivered_with_est'] ) ? round( 100 * $tsd_kpi['ontime'] / $tsd_kpi['delivered_with_est'] ) : 0;
 $tsd_delivered_pct = ! empty( $tsd_kpi['total'] ) ? round( 100 * $tsd_kpi['delivered'] / $tsd_kpi['total'] ) : 0;
 
 /* Carrier performance (avg transit + on-time, top 5 by volume). */
-$tsd_carrier_perf = $wpdb->get_results( "SELECT shipping_provider p, COUNT(*) total, AVG(NULLIF(shipping_length,'')) avg_len, SUM(shipment_status='delivered' AND est_delivery_date IS NOT NULL AND last_event_time IS NOT NULL AND DATE(last_event_time) <= est_delivery_date) ontime, SUM(shipment_status='delivered' AND est_delivery_date IS NOT NULL) del_est FROM {$wpdb->prefix}trackship_shipment WHERE shipping_provider <> '' AND shipping_provider IS NOT NULL GROUP BY shipping_provider ORDER BY total DESC LIMIT 5", ARRAY_A );
+$tsd_carrier_perf = $wpdb->get_results( "SELECT shipping_provider p, COUNT(*) total, AVG(NULLIF(shipping_length,'')) avg_len, SUM(shipment_status='delivered' AND est_delivery_date IS NOT NULL AND last_event_time IS NOT NULL AND DATE(last_event_time) <= est_delivery_date) ontime, SUM(shipment_status='delivered' AND est_delivery_date IS NOT NULL) del_est FROM {$wpdb->prefix}trackship_shipment WHERE shipping_provider <> '' AND shipping_provider IS NOT NULL GROUP BY shipping_provider ORDER BY total DESC LIMIT 5", ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 
 /* Shipments over time — 12 months ending at the most recent shipment month. */
-$tsd_max_ship = $wpdb->get_var( "SELECT MAX(shipping_date) FROM {$wpdb->prefix}trackship_shipment WHERE shipping_date IS NOT NULL" );
+$tsd_max_ship = $wpdb->get_var( "SELECT MAX(shipping_date) FROM {$wpdb->prefix}trackship_shipment WHERE shipping_date IS NOT NULL" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 $tsd_base = strtotime( gmdate( 'Y-m-01', $tsd_max_ship ? strtotime( $tsd_max_ship ) : time() ) );
 $tsd_trend = array();
 for ( $i = 11; $i >= 0; $i-- ) {
@@ -109,7 +111,7 @@ for ( $i = 11; $i >= 0; $i-- ) {
 }
 reset( $tsd_trend );
 $tsd_trend_start = key( $tsd_trend ) . '-01';
-$tsd_trend_rows = $wpdb->get_results( $wpdb->prepare( "SELECT DATE_FORMAT(shipping_date, '%%Y-%%m') ym, COUNT(*) c FROM {$wpdb->prefix}trackship_shipment WHERE shipping_date >= %s GROUP BY ym", $tsd_trend_start ), ARRAY_A );
+$tsd_trend_rows = $wpdb->get_results( $wpdb->prepare( "SELECT DATE_FORMAT(shipping_date, '%%Y-%%m') ym, COUNT(*) c FROM {$wpdb->prefix}trackship_shipment WHERE shipping_date >= %s GROUP BY ym", $tsd_trend_start ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 foreach ( (array) $tsd_trend_rows as $r ) {
 	if ( isset( $tsd_trend[ $r['ym'] ] ) ) {
 		$tsd_trend[ $r['ym'] ]['count'] = (int) $r['c'];

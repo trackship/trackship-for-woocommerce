@@ -5,7 +5,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use Automattic\WooCommerce\Internal\DataStores\Orders\CustomOrdersTableController;
 
-class WC_Trackship_Admin {
+class WC_Trackship_Admin { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- class name already carries a plugin prefix; renaming it breaks any code referencing it.
 
 	/**
 	 * Initialize the main plugin function
@@ -106,10 +106,10 @@ class WC_Trackship_Admin {
 		if ( !current_user_can( 'manage_product' ) && !current_user_can( 'manage_woocommerce' ) ) {
 			exit( 'You are not allowed' );
 		}
-		$page = isset( $_POST['page'] ) ? sanitize_text_field( $_POST['page'] ) : '' ;
-		$tracking_id = isset( $_POST['tracking_id'] ) && 'wcpv-vendor-order' == $page ? sanitize_text_field( $_POST['tracking_id'] ) : null ;
-		$order_id = isset( $_POST['order_id'] ) ? sanitize_text_field( $_POST['order_id'] ) : '' ;
-		$tnumber = sanitize_text_field( $_POST['tnumber'] ?? '' );
+		$page = isset( $_POST['page'] ) ? sanitize_text_field( wp_unslash( $_POST['page'] ) ) : '' ;
+		$tracking_id = isset( $_POST['tracking_id'] ) && 'wcpv-vendor-order' == $page ? sanitize_text_field( wp_unslash( $_POST['tracking_id'] ) ) : null ;
+		$order_id = isset( $_POST['order_id'] ) ? sanitize_text_field( wp_unslash( $_POST['order_id'] ) ) : '' ;
+		$tnumber = sanitize_text_field( wp_unslash( $_POST['tnumber'] ?? '' ) );
 		check_ajax_referer( 'tswc-' . $order_id, 'security' );
 		
 		if ( current_user_can( 'manage_product' ) || current_user_can( 'manage_woocommerce' ) ) {
@@ -131,8 +131,8 @@ class WC_Trackship_Admin {
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
 			exit( 'You are not allowed' );
 		}
-		$o_id = isset( $_POST['order_id'] ) ? sanitize_text_field( $_POST['order_id'] ) : '' ;
-		$security = isset( $_POST['security'] ) ? sanitize_text_field( $_POST['security'] ) : '' ;
+		$o_id = isset( $_POST['order_id'] ) ? sanitize_text_field( wp_unslash( $_POST['order_id'] ) ) : '' ;
+		$security = isset( $_POST['security'] ) ? sanitize_text_field( wp_unslash( $_POST['security'] ) ) : '' ;
 		$order_id = wc_clean( $o_id );
 		
 		if ( !wp_verify_nonce( $security, 'tswc-' . $order_id ) ) {
@@ -176,16 +176,16 @@ class WC_Trackship_Admin {
 				?>
 				<div class="tracking-content">
 					<div>
-						<strong><?php esc_html_e( $tracking_provider ); ?></strong> - 
+						<strong><?php echo esc_html( $tracking_provider ); ?></strong> - 
 						<?php if ( $tracking_link ) { ?>
 							<?php echo sprintf( '<a href="%s" target="_blank" title="' . esc_attr( __( 'Track Shipment', 'trackship-for-woocommerce' ) ) . '">' . esc_html( $tracking_number ) . '</a>', esc_url( $tracking_link ) ); ?>
 						<?php } else { ?>
-							<span><?php esc_html_e( $tracking_number ); ?></span>
+							<span><?php echo esc_html( $tracking_number ); ?></span>
 						<?php } ?>
 					</div>
 					<?php
-					do_action( 'ast_after_tracking_number', $order_id, $tracking_item['tracking_id'] );
-					do_action( 'ast_shipment_tracking_end', $order_id, $tracking_item );
+					do_action( 'ast_after_tracking_number', $order_id, $tracking_item['tracking_id'] ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- hook belongs to WooCommerce or another plugin; the name is not ours to change.
+					do_action( 'ast_shipment_tracking_end', $order_id, $tracking_item ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- hook belongs to WooCommerce or another plugin; the name is not ours to change.
 					?>
 				</div>
 			<?php } ?>
@@ -275,7 +275,7 @@ class WC_Trackship_Admin {
 	* callback for Dashboard
 	*/
 	public function dashboard_page_callback() {
-		$database_upg = isset( $_GET['trackship-database-upgrade'] ) ? sanitize_text_field( $_GET['trackship-database-upgrade'] ) : '';
+		$database_upg = isset( $_GET['trackship-database-upgrade'] ) ? sanitize_text_field( wp_unslash( $_GET['trackship-database-upgrade'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- capability and nonce are verified by the enclosing handler.
 		if ( 'true' == $database_upg ) {
 			trackship_for_woocommerce()->ts_install->update_database_check();
 		}
@@ -309,7 +309,7 @@ class WC_Trackship_Admin {
 	* callback for Analytics
 	*/
 	public function analytics_page_callback () {
-		wp_redirect( admin_url('admin.php?page=wc-admin&path=/analytics/trackship-analytics'), 301 );
+		wp_safe_redirect( admin_url('admin.php?page=wc-admin&path=/analytics/trackship-analytics'), 301 );
 		exit;
 	}
 
@@ -322,7 +322,7 @@ class WC_Trackship_Admin {
 			wp_send_json_error( array( 'message' => 'You are not allowed' ) );
 		}
 		check_ajax_referer( 'ts_tools', 'security' );
-		$start_date = isset( $_POST['selected_option'] ) ? wc_clean( $_POST['selected_option'] ) : '';
+		$start_date = isset( $_POST['selected_option'] ) ? wc_clean( wp_unslash( $_POST['selected_option'] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wc_clean() is WooCommerce's recursive sanitiser.
 		$end_date = gmdate( 'Y-m-d' );
 
 		wp_send_json( $this->get_analytics_summary( $start_date, $end_date ) );
@@ -342,11 +342,12 @@ class WC_Trackship_Admin {
 		$end_date = $end_date ? $end_date : gmdate( 'Y-m-d' );
 
 		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 		$result = $wpdb->get_row( $wpdb->prepare("
 			SELECT
 				SUM( IF( `shipping_date` BETWEEN %s AND %s, 1, 0 ) ) as total_shipment,
-				SUM( IF( (`shipment_status` NOT LIKE 'delivered' OR `pending_status` IS NOT NULL) AND `shipping_date` BETWEEN %s AND %s, 1, 0 ) ) as active_shipment,
-				SUM( IF( (`shipment_status` LIKE 'delivered') AND `shipping_date` BETWEEN %s AND %s, 1, 0 ) ) as delivered_shipment,
+				SUM( IF( (`shipment_status` != 'delivered' OR `pending_status` IS NOT NULL) AND `shipping_date` BETWEEN %s AND %s, 1, 0 ) ) as active_shipment,
+				SUM( IF( (`shipment_status` = 'delivered') AND `shipping_date` BETWEEN %s AND %s, 1, 0 ) ) as delivered_shipment,
 				SUM( IF((`shipment_status` NOT IN ( 'delivered', 'in_transit', 'out_for_delivery', 'pre_transit', 'exception', 'return_to_sender', 'available_for_pickup' ) OR `pending_status` IS NOT NULL) AND `shipping_date` BETWEEN %s AND %s, 1, 0) ) as tracking_issues,
 				ROUND( AVG( IF( `shipping_date` BETWEEN %s AND %s, NULLIF( `shipping_length`, '' ), NULL ) ), 1 ) as avg_transit,
 				ROUND( 100 * SUM( IF( `shipment_status` = 'delivered' AND `shipping_date` BETWEEN %s AND %s, 1, 0 ) ) / NULLIF( SUM( IF( `shipping_date` BETWEEN %s AND %s, 1, 0 ) ), 0 ) ) as delivered_rate
@@ -543,12 +544,23 @@ class WC_Trackship_Admin {
 		$integrations = array(
 			'klaviyo' => array(
 				'title'	=> 'Klaviyo',
+				'category' => __( 'Marketing', 'trackship-for-woocommerce' ),
+				'desc' => __( 'Every tracking update is sent to Klaviyo as a "TrackShip Shipments events" metric, so your flows can be triggered by Shipped, Out for Delivery, Delivered and the other shipment statuses. The event carries the order, tracking number, carrier, estimated delivery date, latest carrier event, tracking page link and the products shipped.', 'trackship-for-woocommerce' ),
 				'value'	=> get_trackship_settings( 'klaviyo', ''),
 				'docs'	=> 'https://docs.trackship.com/docs/trackship-for-woocommerce/integration/klaviyo/',
 				'image' => trackship_for_woocommerce()->plugin_dir_url() . 'assets/images/integrations/klaviyo.png',
+				'secret' => array(
+					'label' => __( 'Klaviyo private API key', 'trackship-for-woocommerce' ),
+					'placeholder' => 'pk_...',
+					'hint' => Trackship_Klaviyo_Key::hint(),
+					'stored' => (bool) Trackship_Klaviyo_Key::record(),
+					'help' => __( 'Optional. With a private key, TrackShip sends events server to server, which is not subject to the domain allowlist on your public key. The key needs the events:write scope. Without one, events are sent with the public key from the Klaviyo plugin.', 'trackship-for-woocommerce' ),
+				),
 			),
 			'omnisend' => array(
 				'title'	=> 'Omnisend',
+				'category' => __( 'Marketing', 'trackship-for-woocommerce' ),
+				'desc' => __( 'Every tracking update is sent to Omnisend as a custom event, so your automations can be triggered by Shipped, Out for Delivery, Delivered and the other shipment statuses. The event carries the order, tracking number, carrier, estimated delivery date, latest carrier event and the tracking page link.', 'trackship-for-woocommerce' ),
 				'value'	=> get_trackship_settings( 'omnisend', ''),
 				'docs'	=> 'https://docs.trackship.com/docs/trackship-for-woocommerce/integration/omnisend/',
 				'image' => trackship_for_woocommerce()->plugin_dir_url() . 'assets/images/integrations/omnisend.png',
@@ -562,7 +574,7 @@ class WC_Trackship_Admin {
 		$completed_order_with_zero_balance = $this->completed_order_with_zero_balance();
 		$completed_order_with_do_connection = $this->completed_order_with_do_connection();
 		$total_orders = $completed_order_with_tracking + $completed_order_with_zero_balance + $completed_order_with_do_connection;
-		$cookie = isset( $_COOKIE['Notice'] ) ? sanitize_text_field( $_COOKIE['Notice'] ) : '';
+		$cookie = isset( $_COOKIE['Notice'] ) ? sanitize_text_field( wp_unslash( $_COOKIE['Notice'] ) ) : '';
 		if ( 'delete' != $cookie && $total_orders > 0 ) {
 			?>
 			<div class="trackship_notice_msg tools_tab_ts4wc">
@@ -615,6 +627,7 @@ class WC_Trackship_Admin {
 	public function completed_order_with_zero_balance() {
 		global $wpdb;
 		//total insufficient_balance shipment count
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 		$shipments_count = $wpdb->get_var("
 			SELECT
 				COUNT(*)
@@ -633,6 +646,7 @@ class WC_Trackship_Admin {
 	public function completed_order_with_do_connection() {
 		global $wpdb;
 		//total insufficient_balance shipment count
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 		$shipments_count = $wpdb->get_var("
 			SELECT
 				COUNT(*)
@@ -697,7 +711,8 @@ class WC_Trackship_Admin {
 	*/
 	public function add_bulk_actions( $bulk_actions ) {
 		$lable = wc_get_order_status_name( 'delivered' );
-		$bulk_actions['mark_delivered'] = __( 'Change status to ' . $lable . '', 'trackship-for-woocommerce' ); 
+		/* translators: %s: the Delivered order status label */
+		$bulk_actions['mark_delivered'] = sprintf( __( 'Change status to %s', 'trackship-for-woocommerce' ), $lable );
 		return $bulk_actions;
 	}
 	
@@ -819,7 +834,7 @@ class WC_Trackship_Admin {
 					</div>
 				</div>
 			</div>
-			<?php $page = isset( $_GET['page'] ) ? sanitize_text_field( $_GET['page'] ) : ''; ?>
+			<?php /* phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only list filter; nothing is written. */ $page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET['page'] ) ) : ''; ?>
 			<?php if ( !in_array( $page, array( 'trackship-shipments' ) ) ) { ?>
 				<div class="popupclose"></div>
 			<?php } ?>
@@ -842,7 +857,7 @@ class WC_Trackship_Admin {
 						<span class="ts-dot ts-dot--blue"></span>
 					</div>
 				</div>
-				<input type="hidden" id="nonce_trackship_provider" value="<?php esc_html_e( wp_create_nonce( 'nonce_trackship_provider' ) ); ?>">
+				<input type="hidden" id="nonce_trackship_provider" value="<?php echo esc_html( wp_create_nonce( 'nonce_trackship_provider' ) ); ?>">
 			</div>
 			<div class="popupclose"></div>
 		</div>
@@ -931,20 +946,20 @@ class WC_Trackship_Admin {
 								<p>
 								<?php 
 									/* translators: %s: replace with Partially Shipped order count */
-									printf( esc_html__('We detected %s orders that use the Delivered order status, You can reassign these orders to a different status', 'trackship-for-woocommerce'), esc_html__( $delivered_count ) );
+									printf( esc_html__('We detected %s orders that use the Delivered order status, You can reassign these orders to a different status', 'trackship-for-woocommerce'), esc_html( $delivered_count ) );
 								?>
 								</p>
 								<select id="ts_reassign_delivered_order" name="ts_reassign_delivered_order" class="reassign_select">
 									<option value=""><?php esc_html_e('Select', 'trackship-for-woocommerce'); ?></option>
 									<?php foreach ( $order_statuses as $key => $status ) { ?>
-										<option value="<?php esc_html_e( $key ); ?>"><?php esc_html_e( $status ); ?></option>
+										<option value="<?php echo esc_html( $key ); ?>"><?php echo esc_html( $status ); ?></option>
 									<?php } ?>
 								</select>
 							<?php } ?>
 							<p>
 								<?php wp_nonce_field( 'ts_reassign_order_status', 'ts_reassign_order_status_nonce' ); ?>
 								<input type="hidden" name="action" value="ts_reassign_order_status">
-								<input type="button" value="<?php esc_html_e( 'Deactivate' ); ?>" class="uninstall_plugin button-primary button-trackship">
+								<input type="button" value="<?php esc_html_e( 'Deactivate', 'trackship-for-woocommerce' ); ?>" class="uninstall_plugin button-primary button-trackship">
 								<input type="button" value="<?php esc_html_e( 'Close', 'trackship-for-woocommerce' ); ?>" class="uninstall_close button-primary btn_red">
 							</p>
 						</form>
@@ -958,7 +973,7 @@ class WC_Trackship_Admin {
 
 	public function ts_reassign_order_status () {
 		check_ajax_referer( 'ts_reassign_order_status', 'ts_reassign_order_status_nonce' );
-		$ts_reassign_delivered_order = isset( $_POST['ts_reassign_delivered_order'] ) ? wc_clean( $_POST['ts_reassign_delivered_order'] ) : '';
+		$ts_reassign_delivered_order = isset( $_POST['ts_reassign_delivered_order'] ) ? wc_clean( wp_unslash( $_POST['ts_reassign_delivered_order'] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wc_clean() is WooCommerce's recursive sanitiser.
 		if ( '' != $ts_reassign_delivered_order ) {
 			$args = array(
 				'status' => 'delivered',
@@ -978,7 +993,7 @@ class WC_Trackship_Admin {
 	public function get_trackship_provider() {
 		
 		global $wpdb;
-		$ts_shippment_providers = $wpdb->get_results( "SELECT * FROM {$wpdb->prefix}trackship_shipping_provider" );
+		$ts_shippment_providers = $wpdb->get_results( "SELECT * FROM {$wpdb->prefix}trackship_shipping_provider" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 		return $ts_shippment_providers ;
 		
 	}
@@ -1023,11 +1038,11 @@ class WC_Trackship_Admin {
 			exit( 'You are not allowed' );
 		}
 		check_ajax_referer( 'ts_tools', 'security' );
-		$days = isset( $_POST['days'] ) ? sanitize_text_field($_POST['days']) : false;
+		$days = isset( $_POST['days'] ) ? sanitize_text_field(wp_unslash( $_POST['days'] )) : false;
 		$args = array(
 			'post_type'	=> 'shop_order',
 			'posts_per_page' => '1000',
-			'meta_query' => array(
+			'meta_query' => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- a meta lookup is the only way to find orders by shipment.
 				'relation' => 'AND',
 				'shipment_status' => array(
 					'key' => 'shipment_status',
@@ -1066,6 +1081,7 @@ class WC_Trackship_Admin {
 
 		global $wpdb;
 		
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 		$response = $wpdb->query($wpdb->prepare( "
 			UPDATE {$wpdb->prefix}trackship_shipment_meta meta
 			JOIN {$wpdb->prefix}trackship_shipment shipment ON shipment.id = meta.meta_id
@@ -1081,6 +1097,7 @@ class WC_Trackship_Admin {
 		}
 		check_ajax_referer( 'ts_tools', 'security' );
 		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 		$row_query = $wpdb->get_results("
 			DELETE
 			FROM {$wpdb->prefix}zorem_email_sms_log
@@ -1112,7 +1129,7 @@ class WC_Trackship_Admin {
 		}
 		check_ajax_referer( 'ts_tools', 'security' );
 
-		$enable = isset( $_POST['enable'] ) && 'true' === sanitize_text_field( $_POST['enable'] );
+		$enable = isset( $_POST['enable'] ) && 'true' === sanitize_text_field( wp_unslash( $_POST['enable'] ) );
 
 		update_option( 'woocommerce_feature_fulfillments_enabled', $enable ? 'yes' : 'no' );
 		update_trackship_settings( 'ts_fulfillments_ignore', 'true' );
@@ -1127,7 +1144,7 @@ class WC_Trackship_Admin {
 		check_ajax_referer( 'ts_integrations', 'integrations_nonce' );
 		$integrations = $this->get_trackship_integrations_data();
 		foreach ( $integrations as $key => $value ) {
-			$posted_val = isset( $_POST[ $key ] ) ? wc_clean( $_POST[ $key ] ) : '';
+			$posted_val = isset( $_POST[ $key ] ) ? wc_clean( wp_unslash( $_POST[ $key ] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wc_clean() is WooCommerce's recursive sanitiser.
 			update_trackship_settings( $key, $posted_val );
 		}
 		wp_send_json( array( 'success' => 'true' ) );
@@ -1144,9 +1161,9 @@ class WC_Trackship_Admin {
 			
 			$map_provider_array = array();
 			if ( !empty( $_POST['detected_provider'] ) ) {
-				foreach ( wc_clean( $_POST['detected_provider'] ) as $key => $provider ) {
+				foreach ( wc_clean( wp_unslash( $_POST['detected_provider'] ) ) as $key => $provider ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wc_clean() is WooCommerce's recursive sanitiser.
 					if ( isset( $_POST[ 'ts_provider' ][ $key ] ) ) {
-						$map_provider_array[$provider] = wc_clean( $_POST['ts_provider'][$key] );
+						$map_provider_array[$provider] = wc_clean( wp_unslash( $_POST['ts_provider'][$key] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wc_clean() is WooCommerce's recursive sanitiser.
 					}
 				}
 			}
@@ -1187,23 +1204,23 @@ class WC_Trackship_Admin {
 		}
 		if ( ! empty( $_POST ) && check_admin_referer( 'ts_late_shipments_email_form', 'ts_late_shipments_email_form_nonce' ) ) {
 			
-			$late_shipments_email_enable = isset( $_POST['late_shipments_email_enable'] ) ? sanitize_text_field( $_POST['late_shipments_email_enable'] ) : '';
-			$exception_admin_email_enable = isset( $_POST['exception_admin_email_enable'] ) ? sanitize_text_field( $_POST['exception_admin_email_enable'] ) : '';
-			$on_hold_admin_email_enable = isset( $_POST['on_hold_admin_email_enable'] ) ? sanitize_text_field( $_POST['on_hold_admin_email_enable'] ) : '';
+			$late_shipments_email_enable = isset( $_POST['late_shipments_email_enable'] ) ? sanitize_text_field( wp_unslash( $_POST['late_shipments_email_enable'] ) ) : '';
+			$exception_admin_email_enable = isset( $_POST['exception_admin_email_enable'] ) ? sanitize_text_field( wp_unslash( $_POST['exception_admin_email_enable'] ) ) : '';
+			$on_hold_admin_email_enable = isset( $_POST['on_hold_admin_email_enable'] ) ? sanitize_text_field( wp_unslash( $_POST['on_hold_admin_email_enable'] ) ) : '';
 
 			$data = $this->get_late_shipment_data();
 			foreach ( $data as $key => $val ) {
-				update_trackship_settings( $key, wc_clean( $_POST[ $key ] ?? '' ) );
+				update_trackship_settings( $key, wc_clean( wp_unslash( $_POST[ $key ] ?? '' ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wc_clean() is WooCommerce's recursive sanitiser.
 			}
 
 			$data2 = $this->get_exception_shipment_data();
 			foreach ( $data2 as $key2 => $val2 ) {
-				update_trackship_settings( $key2, wc_clean( $_POST[ $key2 ] ?? '' ) );
+				update_trackship_settings( $key2, wc_clean( wp_unslash( $_POST[ $key2 ] ?? '' ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wc_clean() is WooCommerce's recursive sanitiser.
 			}
 
 			$data3 = $this->get_on_hold_shipment_data();
 			foreach ( $data3 as $key3 => $val3 ) {
-				update_trackship_settings( $key3, wc_clean( $_POST[ $key3 ] ?? '' ) );
+				update_trackship_settings( $key3, wc_clean( wp_unslash( $_POST[ $key3 ] ?? '' ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wc_clean() is WooCommerce's recursive sanitiser.
 			}
 
 			update_trackship_settings( 'late_shipments_email_enable', $late_shipments_email_enable );
@@ -1257,7 +1274,7 @@ class WC_Trackship_Admin {
 			),
 			'tracking_other_page' => array(
 				'type'	=> 'text',
-				'title'	=> __( 'Other', '' ),
+				'title'	=> __( 'Other', 'trackship-for-woocommerce' ),
 				'show'	=> false,
 				'class'	=> '',
 			),

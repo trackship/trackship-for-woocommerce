@@ -3,7 +3,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-class WC_TrackShip_Admin_Notice {
+class WC_TrackShip_Admin_Notice { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- class name already carries a plugin prefix; renaming it breaks any code referencing it.
 
 	/**
 	 * Instance of this class.
@@ -58,7 +58,7 @@ class WC_TrackShip_Admin_Notice {
 	* Dismiss admin notice for trackship
 	*/
 	public function trackship_admin_notice_ignore() {
-		$nonce = sanitize_text_field($_GET['nonce'] ?? '');
+		$nonce = sanitize_text_field(wp_unslash( $_GET['nonce'] ?? '' ));
 		// Verify the nonce
 		if (!$nonce || !wp_verify_nonce(sanitize_text_field($nonce), 'ts_dismiss_notice')) {
 			return;
@@ -71,7 +71,7 @@ class WC_TrackShip_Admin_Notice {
 		];
 
 		foreach ($notice_types as $param => $setting_key) {
-			$value = sanitize_text_field($_GET[$param] ?? '');
+			$value = sanitize_text_field(wp_unslash( $_GET[$param] ?? '' ));
 			if ( 'true' === $value ) {
 				update_trackship_settings($setting_key, 'true');
 			}
@@ -110,7 +110,7 @@ class WC_TrackShip_Admin_Notice {
 		}
 		</style>
 		<div class="notice notice-success is-dismissible trackship-dismissable-notice">
-			<a href="<?php esc_html_e( $dismissable_url ); ?>" class="notice-dismiss"><span class="screen-reader-text">Dismiss this notice.</span></a>
+			<a href="<?php echo esc_html( $dismissable_url ); ?>" class="notice-dismiss"><span class="screen-reader-text">Dismiss this notice.</span></a>
 			<p>Hi there!<br> I hope you're enjoying the TrackShip for WooCommerce plugin and finding it valuable for your business. Your feedback is incredibly important to us, and it helps us continue to enhance and refine the plugin. If you could spare a moment, I'd be grateful if you could share your experience by leaving a review on <a href="<?php echo esc_url($url); ?>" target="_blank">WordPress.org</a>. Your insights help us grow and improve, making TrackShip even better for you and others.</p>
 			<p>
 				Thank you for your continued support!<br>
@@ -307,7 +307,7 @@ class WC_TrackShip_Admin_Notice {
 	* Display admin notice to promote WC Fulfillments
 	*/
 	public function trackship_fulfillments_notice () {
-		if ( get_trackship_settings( 'ts_fulfillments_ignore', '') || WC_VERSION < '10.2' ) {
+		if ( get_trackship_settings( 'ts_fulfillments_ignore', '') || version_compare( WC_VERSION, '10.2', '<' ) ) {
 			return;
 		}
 		$nonce = wp_create_nonce('ts_dismiss_notice');

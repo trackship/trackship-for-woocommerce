@@ -95,14 +95,14 @@ if ( ! class_exists( 'SMSWOO_Fast2sms' ) ) {
 			// WP HTTP API error like network timeout, etc
 			if ( is_wp_error( $response ) ) {
 
-				throw new Exception( $response->get_error_message() );
+				throw new Exception( esc_html( $response->get_error_message() ) );
 
 			}
 
 			// Check for proper response / body
 			if ( ! isset( $response['response'] ) || ! isset( $response['body'] ) ) {
 
-				throw new Exception( __( 'No answer', 'smswoo' ) );
+				throw new Exception( esc_html( __( 'No answer', 'trackship-for-woocommerce' ) ) );
 
 			}
 
@@ -111,7 +111,7 @@ if ( ! class_exists( 'SMSWOO_Fast2sms' ) ) {
 			if ( 1 != $result['return'] ) {
 				
 				/* translators: %s: search for a tag */
-				throw new Exception( sprintf( __( 'An error has occurred: %s', 'smswoo' ), $result['message'] ) );
+				throw new Exception( esc_html( sprintf( __( 'An error has occurred: %s', 'trackship-for-woocommerce' ), $result['message'] ) ) );
 
 			}
 
@@ -131,7 +131,7 @@ if ( ! class_exists( 'SMSWOO_Fast2sms' ) ) {
 		 */
 		public function validate_number( $to_phone ) {
 			
-			throw new Exception( sprintf( __( 'An error has occurred: Fast2SMS is not supported for phone number validation on checkout, Please contact support', 'smswoo' ) ) );
+			throw new Exception( esc_html( sprintf( __( 'An error has occurred: Fast2SMS is not supported for phone number validation on checkout, Please contact support', 'trackship-for-woocommerce' ) ) ) );
 
 		}
 

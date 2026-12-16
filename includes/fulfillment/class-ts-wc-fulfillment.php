@@ -6,7 +6,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * TrackShip WooCommerce Fulfillment Init
  */
-class TSWC_Fulfillment_Init {
+class TSWC_Fulfillment_Init { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- class name already carries a plugin prefix; renaming it breaks any code referencing it.
 
 	/**
 	 * Constructor.

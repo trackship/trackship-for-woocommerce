@@ -1,4 +1,5 @@
 <?php
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- partial included from inside a class method, so these are locals, not globals.
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -49,7 +50,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 										</td>
 										<td class="ts-mapping-select-col">
 											<select name="ts_provider[]" class="select2">
-												<option value=""><?php esc_html_e( 'Select' ); ?></option>
+												<option value=""><?php esc_html_e( 'Select', 'trackship-for-woocommerce' ); ?></option>
 												<?php foreach ( $ts_shippment_providers as $ts_provider ) { ?>
 													<option value="<?php echo esc_html( $ts_provider->ts_slug ); ?>" <?php selected( $ts_provider->ts_slug, $val ); ?> ><?php echo esc_html( $ts_provider->provider_name ); ?></option>
 												<?php } ?>

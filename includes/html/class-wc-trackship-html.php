@@ -3,7 +3,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-class WC_Trackship_Html {
+class WC_Trackship_Html { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- class name already carries a plugin prefix; renaming it breaks any code referencing it.
 
 	/**
 	 * Initialize the main plugin function
@@ -37,9 +37,9 @@ class WC_Trackship_Html {
 		?>
 		<li class="multiple_select_li dis_block ts-setting-row">
 			<div class="ts-setting-row__label">
-				<span class="ts-setting-row__title"><?php esc_html_e( $array['title'] ); ?></span>
+				<span class="ts-setting-row__title"><?php echo esc_html( $array['title'] ); ?></span>
 				<?php if ( isset( $array['tooltip'] ) ) { ?>
-					<span class="ts-setting-row__desc"><?php esc_html_e( $array['tooltip'] ); ?></span>
+					<span class="ts-setting-row__desc"><?php echo esc_html( $array['tooltip'] ); ?></span>
 				<?php } ?>
 			</div>
 			<div class="multiple_select_container">
@@ -116,7 +116,7 @@ class WC_Trackship_Html {
 
 	public function get_dropdown_tpage_html( $id, $array ) {
 		?>
-		<li class="li_<?php esc_html_e( $id ); ?> ts-setting-row ts-setting-row--dropdown">
+		<li class="li_<?php echo esc_html( $id ); ?> ts-setting-row ts-setting-row--dropdown">
 			<div class="ts-setting-row__label">
 				<span class="ts-setting-row__title"><?php echo esc_html( $array['title'] ); ?></span>
 				<?php if ( isset( $array['tooltip'] ) ) { ?>
@@ -126,7 +126,7 @@ class WC_Trackship_Html {
 			<div class="ts-setting-row__control ts-setting-row__control--stack">
 				<select class="select select2 tracking_page_select" id="<?php echo esc_html( $id ); ?>" name="<?php echo esc_html( $id ); ?>">
 					<?php foreach ( (array) $array['options'] as $page_id => $page_name ) { ?>
-						<option <?php echo get_trackship_settings( $id ) == $page_id ? 'selected' : ''; ?> value="<?php echo esc_html( $page_id ); ?>"><?php esc_html_e( $page_name ); ?></option>
+						<option <?php echo get_trackship_settings( $id ) == $page_id ? 'selected' : ''; ?> value="<?php echo esc_html( $page_id ); ?>"><?php echo esc_html( $page_name ); ?></option>
 					<?php } ?>
 					<option <?php echo 'other' == get_trackship_settings( $id ) ? 'selected' : ''; ?> value="other"><?php esc_html_e( 'Other', 'trackship-for-woocommerce' ); ?>
 					</option>
@@ -172,7 +172,7 @@ class WC_Trackship_Html {
 				</div>
 			<?php } ?>
 			<div class="ts-setting-row__control">
-				<input class="input-text regular-input" type="text" name="<?php echo esc_html( $id ); ?>" id="<?php echo esc_html( $id ); ?>" placeholder="<?php esc_html_e( 'E.g. {admin_email}, admin@example.org' ); ?>" value="<?php echo esc_attr(get_trackship_settings( $id, get_option('admin_email') )); ?>">
+				<input class="input-text regular-input" type="text" name="<?php echo esc_html( $id ); ?>" id="<?php echo esc_html( $id ); ?>" placeholder="<?php esc_html_e( 'E.g. {admin_email}, admin@example.org', 'trackship-for-woocommerce' ); ?>" value="<?php echo esc_attr(get_trackship_settings( $id, get_option('admin_email') )); ?>">
 			</div>
 		</li>
 		<?php

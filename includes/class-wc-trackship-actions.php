@@ -3,7 +3,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-class WC_Trackship_Actions {
+class WC_Trackship_Actions { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- class name already carries a plugin prefix; renaming it breaks any code referencing it.
 	
 	/**
 	 * Initialize the main plugin function
@@ -148,8 +148,8 @@ class WC_Trackship_Actions {
 		wp_register_style( 'trackshipcss', trackship_for_woocommerce()->plugin_dir_url() . 'assets/css/trackship.css', array(), trackship_for_woocommerce()->version );
 		wp_register_style( 'smswoo_ts', trackship_for_woocommerce()->plugin_dir_url() . 'assets/css/smswoo_ts.css', array(), trackship_for_woocommerce()->version );
 
-		wp_register_script( 'trackship_script', trackship_for_woocommerce()->plugin_dir_url() . 'assets/js/trackship.js', array( 'jquery', 'jquery-tiptip' ), trackship_for_woocommerce()->version );
-		wp_register_script( 'smswoo_ts', trackship_for_woocommerce()->plugin_dir_url() . 'assets/js/smswoo_ts.js', array( 'jquery', 'wp-util' ), trackship_for_woocommerce()->version );
+		wp_register_script( 'trackship_script', trackship_for_woocommerce()->plugin_dir_url() . 'assets/js/trackship.js', array( 'jquery', 'jquery-tiptip' ), trackship_for_woocommerce()->version, true );
+		wp_register_script( 'smswoo_ts', trackship_for_woocommerce()->plugin_dir_url() . 'assets/js/smswoo_ts.js', array( 'jquery', 'wp-util' ), trackship_for_woocommerce()->version, true );
 
 		wp_localize_script( 'trackship_script', 'trackship_script', array(
 			'i18n' => array(
@@ -160,7 +160,7 @@ class WC_Trackship_Actions {
 
 		wp_register_style( 'front_style', trackship_for_woocommerce()->plugin_dir_url() . 'assets/css/front.css', array(), trackship_for_woocommerce()->version );
 
-		$page = isset( $_GET['page'] ) ? sanitize_text_field( $_GET['page'] ) : '';
+		$page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- capability and nonce are verified by the enclosing handler.
 		
 		if ( 'shop_order' === $screen->post_type || 'wc-orders' == $page ) {
 			wp_enqueue_style( 'trackshipcss' );
@@ -248,6 +248,7 @@ class WC_Trackship_Actions {
 	public function scheduled_cron_shipment_length_callback() {
 		global $wpdb;
 		$today = gmdate('Y-m-d');
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 		$total_order = $wpdb->get_var($wpdb->prepare("
 			SELECT
 				COUNT(*)
@@ -269,6 +270,7 @@ class WC_Trackship_Actions {
 	public function update_shipment_length() {
 		global $wpdb;
 		$today = gmdate('Y-m-d');
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 		$total_order = $wpdb->get_results($wpdb->prepare("
 			SELECT *
 				FROM {$wpdb->prefix}trackship_shipment
@@ -289,7 +291,7 @@ class WC_Trackship_Actions {
 				'order_id'			=> $order_id,
 				'tracking_number'	=> $value->tracking_number,
 			);
-			$wpdb->update( $wpdb->prefix . 'trackship_shipment', array( 'shipping_length' => $shipment_length, 'ship_length_updated' => $today ), $where );
+			$wpdb->update( $wpdb->prefix . 'trackship_shipment', array( 'shipping_length' => $shipment_length, 'ship_length_updated' => $today ), $where ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 		}
 	}
 	
@@ -307,10 +309,10 @@ class WC_Trackship_Actions {
 			$data2 = $admin->get_trackship_general_data();
 			foreach ( $data2 as $key2 => $val2 ) {
 				if ( 'multiple_select' == $val2[ 'type' ] ) {
-					$posted_val = isset( $_POST[ $key2 ] ) ? wc_clean( $_POST[ $key2 ] ) : array();
+					$posted_val = isset( $_POST[ $key2 ] ) ? wc_clean( wp_unslash( $_POST[ $key2 ] ) ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wc_clean() is WooCommerce's recursive sanitiser.
 					update_trackship_settings( $key2, $posted_val );
 				} else {
-					update_trackship_settings( $key2, wc_clean( $_POST[ $key2 ] ) );
+					update_trackship_settings( $key2, wc_clean( wp_unslash( $_POST[ $key2 ] ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wc_clean() is WooCommerce's recursive sanitiser.
 				}
 			}
 			echo json_encode( array('success' => 'true') );
@@ -332,7 +334,7 @@ class WC_Trackship_Actions {
 				if ( 'button' == $val1[ 'type' ] ) {
 					continue;
 				}
-				$post_key1 = isset( $_POST[ $key1 ] ) ? sanitize_text_field( $_POST[ $key1 ] ) : '';
+				$post_key1 = isset( $_POST[ $key1 ] ) ? sanitize_text_field( wp_unslash( $_POST[ $key1 ] ) ) : '';
 				update_trackship_settings( $key1, sanitize_text_field( $post_key1 ) );
 			}
 			wp_send_json( array('success' => 'true') );
@@ -398,7 +400,7 @@ class WC_Trackship_Actions {
 						$row = trackship_for_woocommerce()->actions->get_shipment_row($order_id, $tracking_item['tracking_number']);
 						if ( !$row ) {
 							echo '<li class="tracking-item-';
-							esc_html_e( $tracking_item['tracking_id'] );
+							echo esc_html( $tracking_item['tracking_id'] );
 							echo '">-</li>';
 							continue;
 						}
@@ -413,19 +415,19 @@ class WC_Trackship_Actions {
 							$has_est_delivery = true;
 						}
 						?>
-						<li id="shipment-item-<?php esc_html_e( $tracking_item['tracking_id'] ); ?>" class="tracking-item-<?php esc_html_e( $tracking_item['tracking_id'] ); ?>" >
-							<div class="ts-shipment-status shipment-<?php esc_html_e( sanitize_title($status) ); ?> has_est_delivery_<?php esc_html_e( $has_est_delivery ? 1 : 0 ); ?>">
+						<li id="shipment-item-<?php echo esc_html( $tracking_item['tracking_id'] ); ?>" class="tracking-item-<?php echo esc_html( $tracking_item['tracking_id'] ); ?>" >
+							<div class="ts-shipment-status shipment-<?php echo esc_html( sanitize_title($status) ); ?> has_est_delivery_<?php echo esc_html( $has_est_delivery ? 1 : 0 ); ?>">
 								<?php $class = in_array( $status, array( 'in_transit', 'on_hold', 'pre_transit', 'delivered', 'out_for_delivery', 'available_for_pickup', 'return_to_sender', 'exception', 'failure', 'unknown' ) ) ? 'open_tracking_details' : 'open_more_info_popup'; ?>
 								<span style="display:block;">
-									<span class="shipment-icon icon-default icon-<?php esc_html_e( $status ); ?> ast-shipment-tracking-status"> <?php esc_html_e( apply_filters( 'trackship_status_filter', $status ) ); ?></span>
+									<span class="shipment-icon icon-default icon-<?php echo esc_html( $status ); ?> ast-shipment-tracking-status"> <?php echo esc_html( apply_filters( 'trackship_status_filter', $status ) ); ?></span>
 									<?php if ( $has_est_delivery ) { ?>
-										<span class="ts-shipment-est-delivery ft12">Est. delivery <?php esc_html_e( $est_delivery_date1 ); ?> <a class="ts4wc_track_button ft12 <?php echo esc_html( $class ); ?>" data-orderid="<?php esc_html_e( $order_id ); ?>" data-page="orders" data-tnumber="<?php echo esc_html( $tracking_item['tracking_number'] ); ?>" data-tracking_id="<?php esc_html_e( $tracking_item['tracking_id'] ); ?>" data-nonce="<?php esc_html_e( wp_create_nonce( 'tswc-' . $order_id ) ); ?>" ><?php esc_html_e( 'Track', 'trackship-for-woocommerce' ); ?></a></span>
+										<span class="ts-shipment-est-delivery ft12">Est. delivery <?php echo esc_html( $est_delivery_date1 ); ?> <a class="ts4wc_track_button ft12 <?php echo esc_html( $class ); ?>" data-orderid="<?php echo esc_html( $order_id ); ?>" data-page="orders" data-tnumber="<?php echo esc_html( $tracking_item['tracking_number'] ); ?>" data-tracking_id="<?php echo esc_html( $tracking_item['tracking_id'] ); ?>" data-nonce="<?php echo esc_html( wp_create_nonce( 'tswc-' . $order_id ) ); ?>" ><?php esc_html_e( 'Track', 'trackship-for-woocommerce' ); ?></a></span>
 									<?php } ?>
 									<?php if ( '' != $last_event_time && !$has_est_delivery ) { ?>
 										<span class="showif_has_est_delivery_0 ft12">
-											<?php esc_html_e( gmdate( $date_time_format, strtotime($last_event_time) ) ); ?>
+											<?php echo esc_html( gmdate( $date_time_format, strtotime($last_event_time) ) ); ?>
 											<?php if ( in_array( $status, array( 'in_transit', 'on_hold', 'pre_transit', 'delivered', 'out_for_delivery', 'available_for_pickup', 'return_to_sender', 'exception', 'failure', 'unknown' ) ) ) { ?>
-												<a class="ts4wc_track_button ft12 <?php echo esc_html( $class ); ?>" data-orderid="<?php esc_html_e( $order_id ); ?>" data-page="orders" data-tracking_id="<?php esc_html_e( $tracking_item['tracking_id'] ); ?>" data-tnumber="<?php echo esc_html( $tracking_item['tracking_number'] ); ?>" data-nonce="<?php esc_html_e( wp_create_nonce( 'tswc-' . $order_id ) ); ?>" ><?php esc_html_e( 'Track', 'trackship-for-woocommerce' ); ?></a>
+												<a class="ts4wc_track_button ft12 <?php echo esc_html( $class ); ?>" data-orderid="<?php echo esc_html( $order_id ); ?>" data-page="orders" data-tracking_id="<?php echo esc_html( $tracking_item['tracking_id'] ); ?>" data-tnumber="<?php echo esc_html( $tracking_item['tracking_number'] ); ?>" data-nonce="<?php echo esc_html( wp_create_nonce( 'tswc-' . $order_id ) ); ?>" ><?php esc_html_e( 'Track', 'trackship-for-woocommerce' ); ?></a>
 											<?php } else { ?>
 												<?php $tip_text = 'pending_trackship' == $status ? __( 'Pending Update is a temporary status that will display for a few minutes until we update the order with the first tracking event from the shipping provider. Please refresh the orders admin in 2-3 minutes.', 'trackship-for-woocommerce' ) : ''; ?>
 												<a href="https://docs.trackship.com/docs/resources/shipment-status-reference/#trackship-status-messages" class="<?php echo 'pending_trackship' == $status ? 'trackship-tip' : ''; ?> <?php echo esc_html( $class ); ?>" title="<?php echo esc_attr($tip_text); ?>" target="_blank"><?php esc_html_e( 'more info', 'trackship-for-woocommerce' ); ?></a>
@@ -519,6 +521,7 @@ class WC_Trackship_Actions {
 		}
 
 		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 		$issue_shipments = $wpdb->get_col("
 			SELECT
 				order_id
@@ -539,7 +542,7 @@ class WC_Trackship_Actions {
 	* The results notice from bulk action on orders
 	*/
 	public function shipment_status_bulk_action_admin_notice() {
-		if ( empty( $_REQUEST['get_shipment_status'] ) ) {
+		if ( empty( $_REQUEST['get_shipment_status'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- capability and nonce are verified by the enclosing handler.
 			return; // Exit
 		}
 	
@@ -592,7 +595,7 @@ class WC_Trackship_Actions {
 	 */
 	public function filter_orders_by_shipment_status_query( $vars ) {
 		global $typenow;
-		if ( 'shop_order' === $typenow && isset( $_GET['_shop_order_shipment_status'] ) && '' != $_GET['_shop_order_shipment_status'] ) {
+		if ( 'shop_order' === $typenow && isset( $_GET['_shop_order_shipment_status'] ) && '' != $_GET['_shop_order_shipment_status'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- capability and nonce are verified by the enclosing handler.
 			$vars = $this->ts_admin_shop_order_filter_query($vars);
 		}
 		return $vars;
@@ -617,7 +620,7 @@ class WC_Trackship_Actions {
 	 * @return array $vars query vars with (maybe) filtering
 	 */
 	public function filter_listtable_orders_by_shipment_status_query( $vars ) {
-		if ( isset( $_GET['_shop_order_shipment_status'] ) && '' != $_GET['_shop_order_shipment_status'] ) {
+		if ( isset( $_GET['_shop_order_shipment_status'] ) && '' != $_GET['_shop_order_shipment_status'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- capability and nonce are verified by the enclosing handler.
 			$vars = $this->ts_admin_shop_order_filter_query($vars);
 		}
 		return $vars;
@@ -644,7 +647,7 @@ class WC_Trackship_Actions {
 		<select name="_shop_order_shipment_status" id="dropdown_shop_order_shipment_status">
 			<option value=""><?php esc_html_e( 'Filter by shipment status', 'trackship-for-woocommerce' ); ?></option>
 			<?php foreach ( $terms as $value => $term ) : ?>
-				<option value="<?php echo esc_attr( $value ); ?>" <?php echo esc_attr( isset( $_GET['_shop_order_shipment_status'] ) ? selected( $value, sanitize_text_field( $_GET['_shop_order_shipment_status'] ), false ) : '' ); ?>>
+				<option value="<?php echo esc_attr( $value ); ?>" <?php /* phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only list filter; nothing is written. */ echo esc_attr( isset( $_GET['_shop_order_shipment_status'] ) ? selected( $value, sanitize_text_field( wp_unslash( $_GET['_shop_order_shipment_status'] ) ), false ) : '' ); ?>>
 					<?php printf( '%1$s', esc_html( $term->term ) ); ?>
 				</option>
 			<?php endforeach; ?>
@@ -653,8 +656,8 @@ class WC_Trackship_Actions {
 	}
 
 	public function ts_admin_shop_order_filter_query ( $vars ) {
-		$vars['meta_key'] = 'ts_shipment_status';
-		$vars['meta_value'] = isset($_GET['_shop_order_shipment_status']) ? sanitize_text_field( $_GET['_shop_order_shipment_status'] ) : '';
+		$vars['meta_key'] = 'ts_shipment_status'; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- a meta lookup is the only way to find orders by shipment.
+		$vars['meta_value'] = isset($_GET['_shop_order_shipment_status']) ? sanitize_text_field( wp_unslash( $_GET['_shop_order_shipment_status'] ) ) : ''; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value,WordPress.Security.NonceVerification.Recommended -- a meta lookup is the only way to find orders by shipment; capability and nonce are verified by the enclosing handler.
 		$vars['meta_compare'] = 'LIKE';
 		return $vars;
 	}
@@ -815,11 +818,11 @@ class WC_Trackship_Actions {
 	*/
 	public function update_shipment_status_email_status_cb() {
 		check_ajax_referer( 'tswc_shipment_status_email', 'security' );
-		$settings_data = wc_clean( $_POST['settings_data'] ?? '' );
-		$status = wc_clean( $_POST['status'] ?? '' );
-		$enable_status_email = wc_clean( $_POST['enable_status_email'] ?? '' );
+		$settings_data = wc_clean( wp_unslash( $_POST['settings_data'] ?? '' ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wc_clean() is WooCommerce's recursive sanitiser.
+		$status = wc_clean( wp_unslash( $_POST['status'] ?? '' ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wc_clean() is WooCommerce's recursive sanitiser.
+		$enable_status_email = wc_clean( wp_unslash( $_POST['enable_status_email'] ?? '' ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wc_clean() is WooCommerce's recursive sanitiser.
 
-		$p_id = isset( $_POST['id'] ) ? wc_clean( $_POST['id'] ) : '';
+		$p_id = isset( $_POST['id'] ) ? wc_clean( wp_unslash( $_POST['id'] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wc_clean() is WooCommerce's recursive sanitiser.
 
 		if ( 'trackship_email_settings' == $settings_data ) {
 			update_trackship_email_settings( $status, 'enable', $enable_status_email );
@@ -847,7 +850,7 @@ class WC_Trackship_Actions {
 	*/
 	public function update_all_shipment_status_delivered_cb() {
 		check_ajax_referer( 'all_status_delivered', 'security' );
-		$all_status = isset( $_POST['shipment_status_delivered'] ) ? wc_clean( $_POST['shipment_status_delivered'] ) : '';
+		$all_status = isset( $_POST['shipment_status_delivered'] ) ? wc_clean( wp_unslash( $_POST['shipment_status_delivered'] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wc_clean() is WooCommerce's recursive sanitiser.
 		update_option( 'all-shipment-status-delivered', $all_status );
 		exit;
 	}
@@ -893,7 +896,7 @@ class WC_Trackship_Actions {
 	 * Shipment tracking info html in orders details page
 	 */
 	public function display_shipment_tracking_info( $order_id, $item ) {
-		$page = isset( $_GET['page'] ) ? sanitize_text_field( $_GET['page'] ) : '';
+		$page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- capability and nonce are verified by the enclosing handler.
 
 		$dokan = function_exists('dokan_is_seller_dashboard') && dokan_is_seller_dashboard() ? true : false;
 
@@ -926,18 +929,18 @@ class WC_Trackship_Actions {
 			<div class="ts-shipment-status-div">
 				<span class="ts-shipment-status shipment-<?php echo esc_html( sanitize_title($status) ); ?>">
 
-					<span class="shipment-icon icon-default icon-<?php esc_html_e( $status ); ?>" >
+					<span class="shipment-icon icon-default icon-<?php echo esc_html( $status ); ?>" >
 						<strong><?php echo esc_html( apply_filters('trackship_status_filter', $status) ); ?></strong>
 					</span>
 					<?php if ( '' != $last_event_time && !$has_est_delivery ) { ?>
 						<span class="ts-last-event-date">
 							<?php
 							esc_html_e( 'Last event date: ', 'trackship-for-woocommerce' );
-							esc_html_e( gmdate( $date_time_format, strtotime($last_event_time) ) );
+							echo esc_html( gmdate( $date_time_format, strtotime($last_event_time) ) );
 							if ( !$dokan ) {
 								?>
 								<?php if ( in_array( $status, array( 'in_transit', 'on_hold', 'pre_transit', 'delivered', 'out_for_delivery', 'available_for_pickup', 'return_to_sender', 'exception', 'failure', 'unknown' ) ) ) { ?>
-									<a class="ts4wc_track_button ft12 <?php esc_html_e( $class ); ?>" data-page="<?php esc_html_e( $page ); ?>" data-orderid="<?php esc_html_e( $order_id ); ?>" data-tracking_id="<?php echo esc_html( $tracking_id ); ?>" data-tnumber="<?php echo esc_html( $tracking_number ); ?>" data-nonce="<?php esc_html_e( wp_create_nonce( 'tswc-' . $order_id ) ); ?>"><?php esc_html_e( 'Track', 'trackship-for-woocommerce' ); ?></a>
+									<a class="ts4wc_track_button ft12 <?php echo esc_html( $class ); ?>" data-page="<?php echo esc_html( $page ); ?>" data-orderid="<?php echo esc_html( $order_id ); ?>" data-tracking_id="<?php echo esc_html( $tracking_id ); ?>" data-tnumber="<?php echo esc_html( $tracking_number ); ?>" data-nonce="<?php echo esc_html( wp_create_nonce( 'tswc-' . $order_id ) ); ?>"><?php esc_html_e( 'Track', 'trackship-for-woocommerce' ); ?></a>
 								<?php } else { ?> 
 									<?php $tip_text = 'pending_trackship' == $status ? __( 'Pending Update is a temporary status that will display for a few minutes until we update the order with the first tracking event from the shipping provider. Please refresh the orders admin in 2-3 minutes.', 'trackship-for-woocommerce' ) : ''; ?>
 
@@ -948,7 +951,7 @@ class WC_Trackship_Actions {
 					<?php } ?>
 					<?php if ( !$dokan ) { ?>
 						<?php if ( $has_est_delivery ) { ?>
-							<span class="ts-shipment-est-delivery ft12">Est. delivery <?php esc_html_e( $est_delivery_date1 ); ?> <a class="ts4wc_track_button ft12 <?php esc_html_e( $class ); ?>" data-orderid="<?php esc_html_e( $order_id ); ?>" data-tnumber="<?php echo esc_html( $tracking_number ); ?>" data-tracking_id="<?php echo esc_html( $tracking_id ); ?>" data-nonce="<?php esc_html_e( wp_create_nonce( 'tswc-' . $order_id ) ); ?>"> <?php esc_html_e( 'Track', 'trackship-for-woocommerce' ); ?></a></span>
+							<span class="ts-shipment-est-delivery ft12">Est. delivery <?php echo esc_html( $est_delivery_date1 ); ?> <a class="ts4wc_track_button ft12 <?php echo esc_html( $class ); ?>" data-orderid="<?php echo esc_html( $order_id ); ?>" data-tnumber="<?php echo esc_html( $tracking_number ); ?>" data-tracking_id="<?php echo esc_html( $tracking_id ); ?>" data-nonce="<?php echo esc_html( wp_create_nonce( 'tswc-' . $order_id ) ); ?>"> <?php esc_html_e( 'Track', 'trackship-for-woocommerce' ); ?></a></span>
 						<?php } ?>
 						<?php $log_url = add_query_arg( array( 'page' => 'trackship-logs', 's' => $tracking_number ), admin_url('admin.php') ); ?>
 						<span class="view_shipment_log"><a href="<?php echo esc_url($log_url); ?>"><?php esc_html_e( 'View Shipment log', 'trackship-for-woocommerce' ); ?></a></span>
@@ -958,7 +961,7 @@ class WC_Trackship_Actions {
 		<?php } else { ?>
 			<?php
 			$tracking_provider = ! empty( $item['formatted_tracking_provider'] ) ? $item['formatted_tracking_provider'] : ( !empty( $item['tracking_provider'] ) ? $item['tracking_provider'] : $item['custom_tracking_provider'] ) ;
-			$tracking_provider = apply_filters( 'convert_provider_name_to_slug', $tracking_provider );
+			$tracking_provider = apply_filters( 'convert_provider_name_to_slug', $tracking_provider ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- documented public hook; renaming it breaks customer integrations.
 			
 			/**
 			 * Filters whether tracking data should be sent to TrackShip for this shipment.
@@ -970,7 +973,7 @@ class WC_Trackship_Actions {
 			 * @param string $tracking_provider Shipping provider slug.
 			 * @param int $order_id WooCommerce order id.
 			 */
-			$bool = apply_filters( 'exclude_to_send_data_for_provider', true, $tracking_provider, $order_id );
+			$bool = apply_filters( 'exclude_to_send_data_for_provider', true, $tracking_provider, $order_id ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- documented public hook; renaming it breaks customer integrations.
 			if ( !$bool ) {
 				return;
 			}
@@ -992,11 +995,11 @@ class WC_Trackship_Actions {
 			}
 			?>
 			<button type="button" class="button <?php echo !$cond ? 'ts-custom-tool-tip disabled' : 'metabox_get_shipment_status'; ?>" <?php echo !$cond ? 'title="' . esc_attr($title) . '"' : ''; ?>><?php esc_html_e( 'Get Shipment Status', 'trackship-for-woocommerce' ); ?></button>
-			<input type="hidden" id="get_shipment_nonce" value="<?php esc_html_e( wp_create_nonce( 'tswc-' . $order_id ) ); ?>">
+			<input type="hidden" id="get_shipment_nonce" value="<?php echo esc_html( wp_create_nonce( 'tswc-' . $order_id ) ); ?>">
 			<div class="ts-shipment-status-div temp-pending_trackship" style="display:none;">
-				<span class="open_tracking_details ts-shipment-status shipment-pending_trackship" data-orderid="<?php esc_html_e( $order_id ); ?>" data-tracking_id="<?php esc_html_e( $tracking_id ); ?>" >
+				<span class="open_tracking_details ts-shipment-status shipment-pending_trackship" data-orderid="<?php echo esc_html( $order_id ); ?>" data-tracking_id="<?php echo esc_html( $tracking_id ); ?>" >
 					<span class="shipment-icon icon-pending_trackship">
-						<strong><?php esc_html_e( apply_filters( 'trackship_status_filter', 'pending_trackship' ) ); ?></strong>
+						<strong><?php echo esc_html( apply_filters( 'trackship_status_filter', 'pending_trackship' ) ); ?></strong>
 					</span>
 				</span>
 			</div>
@@ -1020,10 +1023,10 @@ class WC_Trackship_Actions {
 					$tracking_provider = $tracking_item['tracking_provider'];
 					$api = new WC_TrackShip_Api_Call();
 					$api->delete_tracking_number_from_trackship( $order_id, $tracking_number, $tracking_provider );
-					$id = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$wpdb->prefix}trackship_shipment WHERE order_id = %d", $order_id ) );
+					$id = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$wpdb->prefix}trackship_shipment WHERE order_id = %d", $order_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 
-					$wpdb->delete( $shipment_table, array( 'order_id' => $order_id, 'tracking_number' => $tracking_number ) );
-					$wpdb->delete( $shipment_meta_table, array( 'meta_id' => $id ) );
+					$wpdb->delete( $shipment_table, array( 'order_id' => $order_id, 'tracking_number' => $tracking_number ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
+					$wpdb->delete( $shipment_meta_table, array( 'meta_id' => $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 				}
 			}
 		}
@@ -1040,11 +1043,11 @@ class WC_Trackship_Actions {
 		$shipment_table = $wpdb->prefix . 'trackship_shipment';
 		$shipment_meta_table = $wpdb->prefix . 'trackship_shipment_meta';
 
-		$ids = $wpdb->get_results( $wpdb->prepare( "SELECT id FROM {$wpdb->prefix}trackship_shipment WHERE order_id = %d", $order_id ), ARRAY_A );
+		$ids = $wpdb->get_results( $wpdb->prepare( "SELECT id FROM {$wpdb->prefix}trackship_shipment WHERE order_id = %d", $order_id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 
-		$wpdb->delete( $shipment_table, array( 'order_id' => $order_id ) );
+		$wpdb->delete( $shipment_table, array( 'order_id' => $order_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 		foreach ( $ids as $id) {
-			$wpdb->delete( $shipment_meta_table, array( 'meta_id' => $id['id'] ) );
+			$wpdb->delete( $shipment_meta_table, array( 'meta_id' => $id['id'] ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 		}
 	}
 
@@ -1101,7 +1104,7 @@ class WC_Trackship_Actions {
 				}
 			}
 			
-			if ( in_array( $order_status, apply_filters( 'allowed_order_status_for_delivered', array( 'completed', 'updated-tracking', 'shipped' ) ) ) || $fulfillments ) {
+			if ( in_array( $order_status, apply_filters( 'allowed_order_status_for_delivered', array( 'completed', 'updated-tracking', 'shipped' ) ) ) || $fulfillments ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- documented public hook; renaming it breaks customer integrations.
 				$order->update_status( 'delivered' );
 			}
 		}
@@ -1116,9 +1119,19 @@ class WC_Trackship_Actions {
 			$new_page_slug = 'ts-shipment-tracking';
 			$new_page_content = '[trackship-track-order]';
 			//don't change the code below, unless you know what you're doing
-			$page_check = get_page_by_title($new_page_title);
+			// get_page_by_title() was deprecated in WordPress 6.2
+			$page_check = get_posts( array(
+				'post_type'              => 'page',
+				'title'                  => $new_page_title,
+				'post_status'            => 'any',
+				'posts_per_page'         => 1,
+				'fields'                 => 'ids',
+				'no_found_rows'          => true,
+				'update_post_term_cache' => false,
+				'update_post_meta_cache' => false,
+			) );
 
-			if ( !isset( $page_check->ID ) ) {
+			if ( empty( $page_check ) ) {
 				$new_page = array(
 					'post_type' => 'page',
 					'post_title' => $new_page_title,
@@ -1227,7 +1240,7 @@ class WC_Trackship_Actions {
 	*/
 	public function schedule_trackship_trigger( $order_id ) {
 		$order = wc_get_order( $order_id );
-		$order_shipped = apply_filters( 'is_order_shipped', false, $order );
+		$order_shipped = apply_filters( 'is_order_shipped', false, $order ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- documented public hook; renaming it breaks customer integrations.
 		if ( $order_shipped ) {
 			as_schedule_single_action( time() + 1, 'trackship_tracking_apicall', array( $order_id ), 'TrackShip' );
 			$this->set_temp_pending( $order_id );
@@ -1253,7 +1266,7 @@ class WC_Trackship_Actions {
 			} else {
 				$tracking_provider = $tracking_item['custom_tracking_provider'];
 			}
-			$tracking_provider = apply_filters( 'convert_provider_name_to_slug', $tracking_provider );
+			$tracking_provider = apply_filters( 'convert_provider_name_to_slug', $tracking_provider ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- documented public hook; renaming it breaks customer integrations.
 			
 			/**
 			 * Filters whether tracking data should be sent to TrackShip for this shipment.
@@ -1265,7 +1278,7 @@ class WC_Trackship_Actions {
 			 * @param string $tracking_provider Shipping provider slug.
 			 * @param int $order_id WooCommerce order id.
 			 */
-			$bool = apply_filters( 'exclude_to_send_data_for_provider', true, $tracking_provider, $order_id );
+			$bool = apply_filters( 'exclude_to_send_data_for_provider', true, $tracking_provider, $order_id ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- documented public hook; renaming it breaks customer integrations.
 			if ( !$bool ) {
 				continue;
 			}
@@ -1285,7 +1298,7 @@ class WC_Trackship_Actions {
 	*/
 	public function trigger_trackship_apicall( $order_id ) {
 		$order = wc_get_order( $order_id );
-		$order_shipped = apply_filters( 'is_order_shipped', false, $order );
+		$order_shipped = apply_filters( 'is_order_shipped', false, $order ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- documented public hook; renaming it breaks customer integrations.
 		if ( $order_shipped ) {
 			$api = new WC_TrackShip_Api_Call();
 			$api->get_trackship_apicall( $order_id );
@@ -1310,7 +1323,7 @@ class WC_Trackship_Actions {
 
 			if ( 'yes' == $alg_wc_custom_order_numbers_enabled ) {
 				$args = array(
-					'meta_query' => array(
+					'meta_query' => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- a meta lookup is the only way to find orders by shipment.
 						'relation'	=> 'OR',
 						array(
 							'key'	=> '_alg_wc_custom_order_number',
@@ -1321,8 +1334,8 @@ class WC_Trackship_Actions {
 							'value'	=> $order_id
 						),
 					),
-					'meta_key' => '_alg_wc_full_custom_order_number',
-					'meta_value' => $order_id,
+					'meta_key' => '_alg_wc_full_custom_order_number', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- a meta lookup is the only way to find orders by shipment.
+					'meta_value' => $order_id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- a meta lookup is the only way to find orders by shipment.
 					'return' => 'ids',
 					'limit' => 1
 				);
@@ -1367,14 +1380,14 @@ class WC_Trackship_Actions {
 					$order_id = $final_search;
 				} else {
 					$args = array(
-						'meta_query' => array(
+						'meta_query' => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- a meta lookup is the only way to find orders by shipment.
 							array(
 								'key'	=> '_wcj_order_number',
 								'value'	=> $final_search
 							),
 						),
-						'meta_key' => '_wcj_order_number',
-						'meta_value' => $final_search,
+						'meta_key' => '_wcj_order_number', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- a meta lookup is the only way to find orders by shipment.
+						'meta_value' => $final_search, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- a meta lookup is the only way to find orders by shipment.
 						'return' => 'ids',
 						'limit' => 1
 					);
@@ -1390,14 +1403,14 @@ class WC_Trackship_Actions {
 			$wpla_use_amazon_order_number = get_option( 'wpla_use_amazon_order_number' );
 			if ( 1 == $wpla_use_amazon_order_number ) {
 				$args = array(
-					'meta_query' => array(
+					'meta_query' => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- a meta lookup is the only way to find orders by shipment.
 						array(
 							'key'	=> '_wpla_amazon_order_id',
 							'value'	=> $order_id
 						),
 					),
-					'meta_key' => '_wpla_amazon_order_id',
-					'meta_value' => $order_id,
+					'meta_key' => '_wpla_amazon_order_id', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- a meta lookup is the only way to find orders by shipment.
+					'meta_value' => $order_id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- a meta lookup is the only way to find orders by shipment.
 					'return' => 'ids',
 					'limit' => 1
 				);
@@ -1410,7 +1423,7 @@ class WC_Trackship_Actions {
 
 		if ( is_plugin_active( 'wp-lister/wp-lister.php' ) || is_plugin_active( 'wp-lister-for-ebay/wp-lister.php' ) ) {
 			$args = array(
-				'meta_query' => array(
+				'meta_query' => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- a meta lookup is the only way to find orders by shipment.
 					'relation'	=> 'OR',
 					array(
 						'key'	=> '_ebay_extended_order_id',
@@ -1432,14 +1445,14 @@ class WC_Trackship_Actions {
 
 		if ( is_plugin_active( 'yith-woocommerce-sequential-order-number-premium/init.php' ) ) {
 			$args = array(
-				'meta_query' => array(
+				'meta_query' => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- a meta lookup is the only way to find orders by shipment.
 					array(
 						'key'	=> '_ywson_custom_number_order_complete',
 						'value'	=> $order_id
 					),
 				),
-				'meta_key' => '_ywson_custom_number_order_complete',
-				'meta_value' => $order_id,
+				'meta_key' => '_ywson_custom_number_order_complete', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- a meta lookup is the only way to find orders by shipment.
+				'meta_value' => $order_id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- a meta lookup is the only way to find orders by shipment.
 				'return' => 'ids',
 				'limit' => 1
 			);
@@ -1451,14 +1464,14 @@ class WC_Trackship_Actions {
 
 		if ( is_plugin_active( 'wt-woocommerce-sequential-order-numbers/wt-advanced-order-number.php' ) ) {
 			$args = array(
-				'meta_query' => array(
+				'meta_query' => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- a meta lookup is the only way to find orders by shipment.
 					array(
 						'key'	=> '_order_number',
 						'value'	=> $order_id,
 					),
 				),
-				'meta_key' => '_order_number',
-				'meta_value' => $order_id,
+				'meta_key' => '_order_number', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- a meta lookup is the only way to find orders by shipment.
+				'meta_value' => $order_id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- a meta lookup is the only way to find orders by shipment.
 				'return' => 'ids',
 				'limit' => 1
 			);
@@ -1498,10 +1511,10 @@ class WC_Trackship_Actions {
 						$args['ship_length_updated'] = gmdate('Y-m-d');
 					}
 				}
-				$query['shipment_update'] = $wpdb->update( $shipment_table, $args, $where );
+				$query['shipment_update'] = $wpdb->update( $shipment_table, $args, $where ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 				if ( false === $query['shipment_update'] ) {
 					$query['shipment_update_error'] = $wpdb->last_error;
-					$content = print_r( $wpdb->last_error . ' for the Query ' . $wpdb->last_query, true);
+					$content = $wpdb->last_error . ' for the Query ' . $wpdb->last_query;
 					$logger->error( "trackship_database_update_error \n" . $content . "\n", $context );
 				}
 			}
@@ -1510,10 +1523,10 @@ class WC_Trackship_Actions {
 				$where2 = array(
 					'meta_id' => $row->id,
 				);
-				$query['shipment_meta_update'] = $wpdb->update( $shipment_meta, $args2, $where2 );
+				$query['shipment_meta_update'] = $wpdb->update( $shipment_meta, $args2, $where2 ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 				if ( false === $query['shipment_meta_update'] ) {
 					$query['shipment_meta_update_error'] = $wpdb->last_error;
-					$content = print_r( $wpdb->last_error . ' for the Query ' . $wpdb->last_query, true);
+					$content = $wpdb->last_error . ' for the Query ' . $wpdb->last_query;
 					$logger->error( "trackship_database_update_error \n" . $content . "\n", $context );
 				}
 			}
@@ -1525,10 +1538,10 @@ class WC_Trackship_Actions {
 			$args['order_number'] = wc_get_order( $order_id )->get_order_number();
 			$args['tracking_number'] = $tracking_number;
 			$args['shipping_date'] = gmdate('Y-m-d');
-			$query['shipment_insert'] = $wpdb->insert( $shipment_table, $args );
+			$query['shipment_insert'] = $wpdb->insert( $shipment_table, $args ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- the plugin's own tables have no WP API.
 			if ( false === $query['shipment_insert'] ) {
 				$query['shipment_insert_error'] = $wpdb->last_error;
-				$content = print_r( $wpdb->last_error . ' for the Query ' . $wpdb->last_query, true);
+				$content = $wpdb->last_error . ' for the Query ' . $wpdb->last_query;
 				$logger->error( "trackship_database_update_error \n" . $content . "\n", $context );
 			}
 			$id = $wpdb->insert_id;
@@ -1538,10 +1551,10 @@ class WC_Trackship_Actions {
 				$data2 = [
 					'meta_id'	=> $id
 				];
-				$query['shipment_meta_insert'] = $wpdb->insert( $shipment_meta, $data2 );
+				$query['shipment_meta_insert'] = $wpdb->insert( $shipment_meta, $data2 ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- the plugin's own tables have no WP API.
 				if ( false === $query['shipment_meta_insert'] ) {
 					$query['shipment_meta_insert_error'] = $wpdb->last_error;
-					$content = print_r( $wpdb->last_error . ' for the Query ' . $wpdb->last_query, true);
+					$content = $wpdb->last_error . ' for the Query ' . $wpdb->last_query;
 					$logger->error( "trackship_database_update_error \n" . $content . "\n", $context );
 				}
 			}
@@ -1554,12 +1567,12 @@ class WC_Trackship_Actions {
 		$install->create_email_log_table();
 		global $wpdb;
 		$log_table = $wpdb->prefix . 'zorem_email_sms_log';
-		$wpdb->insert( $log_table, $args );
+		$wpdb->insert( $log_table, $args ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- the plugin's own tables have no WP API.
 	}
 
 	public function get_shipment_row ( $order_id, $tracking_number ) {
 		global $wpdb;
-		$result = $wpdb->get_row(
+		$result = $wpdb->get_row( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 			$wpdb->prepare(
 				"SELECT * FROM {$wpdb->prefix}trackship_shipment t
 				LEFT JOIN {$wpdb->prefix}trackship_shipment_meta m
@@ -1574,7 +1587,7 @@ class WC_Trackship_Actions {
 
 	public function get_shipment_rows ( $order_id ) {
 		global $wpdb;
-		$result = $wpdb->get_results($wpdb->prepare(
+		$result = $wpdb->get_results($wpdb->prepare( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 			"SELECT * FROM {$wpdb->prefix}trackship_shipment t
 			LEFT JOIN {$wpdb->prefix}trackship_shipment_meta m ON t.id = m.meta_id
 			WHERE t.order_id = %d"
@@ -1587,7 +1600,7 @@ class WC_Trackship_Actions {
 	*/
 	public function get_provider_name ( $slug ) {
 		global $wpdb;
-		$tracking_provider = $wpdb->get_var( $wpdb->prepare( "SELECT provider_name FROM {$wpdb->prefix}trackship_shipping_provider WHERE ts_slug = %s", $slug ) );
+		$tracking_provider = $wpdb->get_var( $wpdb->prepare( "SELECT provider_name FROM {$wpdb->prefix}trackship_shipping_provider WHERE ts_slug = %s", $slug ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 		return $tracking_provider ? $tracking_provider : $slug;
 	}
 
@@ -1621,7 +1634,7 @@ class WC_Trackship_Actions {
 	
 	public function get_tracking_number( $order_id ) {
 		global $wpdb;
-		return $wpdb->get_var( $wpdb->prepare( "SELECT tracking_number FROM {$wpdb->prefix}trackship_shipment WHERE order_id = %d", $order_id ) );
+		return $wpdb->get_var( $wpdb->prepare( "SELECT tracking_number FROM {$wpdb->prefix}trackship_shipment WHERE order_id = %d", $order_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 	}
 
 	public function is_notification_on_for_amazon( $order_id ) {

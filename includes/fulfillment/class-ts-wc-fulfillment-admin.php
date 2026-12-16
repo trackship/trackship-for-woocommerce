@@ -67,7 +67,7 @@ class TrackShip_Fulfillment_Admin {
 		$order_id = $fulfillment->get_entity_id();
 		$order = wc_get_order( $order_id );
 
-		$order_shipped = apply_filters( 'is_order_shipped', false, $order );
+		$order_shipped = apply_filters( 'is_order_shipped', false, $order ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- documented public hook; renaming it breaks customer integrations.
 		if ( $order_shipped && $tracking_number ) {
 			as_schedule_single_action( time() + 1, 'trackship_tracking_apicall', array( $order_id ), 'TrackShip' );
 			trackship_for_woocommerce()->actions->set_temp_pending( $order_id );
@@ -109,7 +109,7 @@ class TrackShip_Fulfillment_Admin {
 
 		$fulfillment_id = $fulfillment->get_id();
 		$order_id = $fulfillment->get_entity_id();
-		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}trackship_shipment WHERE fulfillment_id = %d", $fulfillment_id ) );
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}trackship_shipment WHERE fulfillment_id = %d", $fulfillment_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 		
 		// Delete tracking number from TrackShip system
 		if ( ! $row ) {
@@ -119,8 +119,8 @@ class TrackShip_Fulfillment_Admin {
 		$api->delete_tracking_number_from_trackship( $order_id, $row->tracking_number, $row->shipping_provider );
 
 		// Delete shipment and its meta data
-		$wpdb->delete( $shipment_table, array( 'id' => $row->id ) );
-		$wpdb->delete( $shipment_meta_table, array( 'meta_id' => $row->id ) );
+		$wpdb->delete( $shipment_table, array( 'id' => $row->id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
+		$wpdb->delete( $shipment_meta_table, array( 'meta_id' => $row->id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 	}
 
 	public function cleanup_fulfillment_data( $fulfillment ) {
@@ -134,7 +134,7 @@ class TrackShip_Fulfillment_Admin {
 		}
 
 		$order_id = $fulfillment->get_entity_id();
-		$tracking_provider = $fulfillment->get_meta( '_shipment_provider', true );
+		$tracking_provider = trackship_for_woocommerce()->fulfillment->get_shipment_provider( $fulfillment );
 
 		// Delete tracking number from TrackShip system
 		$api = new WC_TrackShip_Api_Call();
@@ -145,11 +145,11 @@ class TrackShip_Fulfillment_Admin {
 		$shipment_meta_table = $wpdb->prefix . 'trackship_shipment_meta';
 		
 		// Get shipment ID
-		$id = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$wpdb->prefix}trackship_shipment WHERE order_id = %d AND tracking_number = %s", $order_id, $tracking_number ) );
+		$id = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$wpdb->prefix}trackship_shipment WHERE order_id = %d AND tracking_number = %s", $order_id, $tracking_number ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 
 		// Delete shipment and its meta data
-		$wpdb->delete( $shipment_table, array( 'id' => $id ) );
-		$wpdb->delete( $shipment_meta_table, array( 'meta_id' => $id ) );
+		$wpdb->delete( $shipment_table, array( 'id' => $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
+		$wpdb->delete( $shipment_meta_table, array( 'meta_id' => $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 	}
 
 }

@@ -3,7 +3,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-class WOO_Fulfillment_Tracking_TS4WC {
+class WOO_Fulfillment_Tracking_TS4WC { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- class name already carries a plugin prefix; renaming it breaks any code referencing it.
 
 	/**
 	 * Instance of this class.
@@ -108,7 +108,7 @@ class WOO_Fulfillment_Tracking_TS4WC {
 				);
 			}
 
-			$shipment_provider = $fulfillment->get_meta( '_shipment_provider', true );
+			$shipment_provider = $this->get_shipment_provider( $fulfillment );
 
 			$tracking_item = array(
 				'fulfillment_id'				=> $fulfillment->get_id(),
@@ -125,6 +125,34 @@ class WOO_Fulfillment_Tracking_TS4WC {
 			$tracking_items[] = $tracking_item;
 		}
 		return $tracking_items;
+	}
+
+	/**
+	 * Returns the carrier to track a fulfillment with.
+	 *
+	 * WooCommerce stores the sentinel 'other' in _shipment_provider when the merchant picks
+	 * "Other" from the provider list and types a carrier of their own, keeping that text in
+	 * _provider_name. 'other' is not a carrier TrackShip can track, so read the name they
+	 * typed and run it through the Map Shipping Carriers screen, which turns a name coming
+	 * from outside into a TrackShip provider slug. An unmapped name is passed along as-is
+	 * rather than dropped, so TrackShip can still try to resolve it.
+	 *
+	 * @param object $fulfillment WooCommerce fulfillment object.
+	 * @return string Provider slug, or the merchant's own carrier name.
+	 */
+	public function get_shipment_provider( $fulfillment ) {
+		$shipment_provider = $fulfillment->get_meta( '_shipment_provider', true );
+
+		if ( 'other' !== $shipment_provider ) {
+			return $shipment_provider;
+		}
+
+		$provider_name = $fulfillment->get_meta( '_provider_name', true );
+		if ( ! is_scalar( $provider_name ) || '' === trim( (string) $provider_name ) ) {
+			return $shipment_provider;
+		}
+
+		return apply_filters( 'convert_provider_name_to_slug', trim( (string) $provider_name ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- documented public hook; renaming it breaks customer integrations.
 	}
 
 	/**
@@ -213,7 +241,7 @@ class WOO_Fulfillment_Tracking_TS4WC {
 		global $wpdb;
 		$table_name = $wpdb->prefix . 'wc_order_fulfillments';
 
-		if ( $wpdb->get_var( "SHOW TABLES LIKE '$table_name'" ) === $table_name ) {
+		if ( $wpdb->get_var( "SHOW TABLES LIKE '$table_name'" ) === $table_name ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own tables have no WP API; identifier or already-prepared fragment, not a value.
 			$this->fulfillments_table_exists = 'yes';
 			return true;
 		} else {

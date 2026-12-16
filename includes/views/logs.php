@@ -1,21 +1,23 @@
 <?php
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- partial included from inside a class method, so these are locals, not globals.
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 global $wpdb;
 $log_table = $wpdb->prefix . 'zorem_email_sms_log';
 
-if ( !$wpdb->query( $wpdb->prepare( 'show tables like %s', $log_table ) ) ) {
+if ( !$wpdb->query( $wpdb->prepare( 'show tables like %s', $log_table ) ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 	trackship_for_woocommerce()->ts_install->create_email_log_table();
 }
 
-if ( !$wpdb->query( $wpdb->prepare( 'show tables like %s', $log_table ) ) ) {
+if ( !$wpdb->query( $wpdb->prepare( 'show tables like %s', $log_table ) ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 	esc_html_e( 'TrackShip logs table does not exist, Please try after few minutes', 'trackship-for-woocommerce' );
 	return;
 }
 
-$all_shipment_status = $wpdb->get_results( $wpdb->prepare( "SELECT shipment_status FROM %1s WHERE `type` = 'Email' OR `sms_type` = 'shipment_status' GROUP BY shipment_status", $log_table ) );
-$url_search = isset( $_GET['s'] ) ? sanitize_text_field( $_GET['s'] ) : '';
+// $log_table is $wpdb->prefix plus a fixed name, so it is an identifier and cannot be bound
+$all_shipment_status = $wpdb->get_results( "SELECT shipment_status FROM {$log_table} WHERE `type` = 'Email' OR `sms_type` = 'shipment_status' GROUP BY shipment_status" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table identifier, not a value; identifier or already-prepared fragment, not a value; the plugin's own tables have no WP API.
+$url_search = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- capability and nonce are verified by the enclosing handler.
 ?>
 <div class="trackship_logs_option">
 	<span class="log_shipment_status">

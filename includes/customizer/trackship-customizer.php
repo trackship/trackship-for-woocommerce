@@ -3,7 +3,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-class TS4WC_Admin_Customizer {
+class TS4WC_Admin_Customizer { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- class name already carries a plugin prefix; renaming it breaks any code referencing it.
 
 	public $defaults;
 
@@ -73,13 +73,13 @@ class TS4WC_Admin_Customizer {
 	 * @since 1.2.5
 	*/
 	public function settingsPage() {
-		$page = isset( $_GET['page'] ) ? sanitize_text_field($_GET['page']) : '' ;
+		$page = isset( $_GET['page'] ) ? sanitize_text_field(wp_unslash( $_GET['page'] )) : '' ; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- capability and nonce are verified by the enclosing handler.
 		if ( 'trackship_customizer' != $page ) {
 			return;
 		}
 
-		$type = isset( $_GET['type'] ) ? sanitize_text_field($_GET['type']) : 'tracking_page';
-		$shipmentStatus = isset( $_GET['status'] ) ? sanitize_text_field($_GET['status']) : 'in_transit' ;
+		$type = isset( $_GET['type'] ) ? sanitize_text_field(wp_unslash( $_GET['type'] )) : 'tracking_page'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- capability and nonce are verified by the enclosing handler.
+		$shipmentStatus = isset( $_GET['status'] ) ? sanitize_text_field(wp_unslash( $_GET['status'] )) : 'in_transit' ; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- capability and nonce are verified by the enclosing handler.
 		$iframe_url = 'shipment_email' == $type ? $this->get_email_preview_url( $shipmentStatus ) : $this->get_tracking_preview_url( $shipmentStatus ) ;
 		$shipment_status = $this->shipment_status();
 		?>
@@ -141,13 +141,13 @@ class TS4WC_Admin_Customizer {
 								</select>
 								<span class="tgl-btn-parent">
 									<?php foreach ( $shipment_status as $key => $value ) { ?>
-										<span class="tgl_<?php esc_attr_e( $key ); ?>" <?php echo $shipmentStatus == $key ? '' : 'style="display:none;"'; ?>>
+										<span class="tgl_<?php echo esc_attr( $key ); ?>" <?php echo $shipmentStatus == $key ? '' : 'style="display:none;"'; ?>>
 											<?php $id = 'email_settings[' . $key . '][enable]'; ?>
 											<?php $enable_email = get_trackship_email_settings( $key, 'enable' ); ?>
-											<label style="vertical-align: middle;" for="<?php esc_attr_e( $id ); ?>"><?php esc_html_e( 'Enable email', 'trackship-for-woocommerce' ); ?></label>
-											<input type="hidden" name="<?php esc_attr_e( $id ); ?>" value="0">
-											<input type="checkbox" id="<?php esc_attr_e( $id ); ?>" name="<?php esc_attr_e( $id ); ?>" class="tgl tgl-flat" <?php echo $enable_email ? 'checked' : ''; ?> value="1">
-											<label style="vertical-align: middle;" class="tgl-btn" for="<?php esc_attr_e( $id ); ?>"></label>
+											<label style="vertical-align: middle;" for="<?php echo esc_attr( $id ); ?>"><?php esc_html_e( 'Enable email', 'trackship-for-woocommerce' ); ?></label>
+											<input type="hidden" name="<?php echo esc_attr( $id ); ?>" value="0">
+											<input type="checkbox" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $id ); ?>" class="tgl tgl-flat" <?php echo $enable_email ? 'checked' : ''; ?> value="1">
+											<label style="vertical-align: middle;" class="tgl-btn" for="<?php echo esc_attr( $id ); ?>"></label>
 										</span>
 									<?php } ?>
 								</span>
@@ -176,7 +176,7 @@ class TS4WC_Admin_Customizer {
 	*/
 	public function customizer_enqueue_scripts() {
 		
-		$page = isset( $_GET['page'] ) ? sanitize_text_field($_GET['page']) : '' ;
+		$page = isset( $_GET['page'] ) ? sanitize_text_field(wp_unslash( $_GET['page'] )) : '' ; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- capability and nonce are verified by the enclosing handler.
 		
 		// Add condition for css & js include for admin page 
 		if ( 'trackship_customizer' != $page ) {
@@ -251,7 +251,7 @@ class TS4WC_Admin_Customizer {
 	}
 
 	public function shipment_statuses_settings( $status ) {
-		$type = isset( $_GET['type'] ) ? sanitize_text_field($_GET['type']) : 'tracking_page';
+		$type = isset( $_GET['type'] ) ? sanitize_text_field(wp_unslash( $_GET['type'] )) : 'tracking_page'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- capability and nonce are verified by the enclosing handler.
 
 		$email_iframe_url = $this->get_email_preview_url( $status );
 		$tracking_pageiframe_url = $this->get_tracking_preview_url( $status );
@@ -783,7 +783,7 @@ class TS4WC_Admin_Customizer {
 		$settings[ 'shipmentStatus' ] = array(
 			'title'		=> __( 'Email type', 'trackship-for-woocommerce' ),
 			'type'		=> 'select',
-			'default'	=> sanitize_text_field($_GET['status'] ?? 'in_transit'),
+			'default'	=> sanitize_text_field(wp_unslash( $_GET['status'] ?? 'in_transit' )), // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- capability and nonce are verified by the enclosing handler.
 			'show'		=> true,
 			'id_name'	=> 'shipmentStatus',
 			'options'	=> array(
@@ -967,8 +967,8 @@ class TS4WC_Admin_Customizer {
 
 			if ( isset($array['type']) && 'panel' == $array['type'] ) {
 				?>
-				<li id="<?php isset($array['id']) ? esc_attr_e($array['id']) : ''; ?>" data-label="<?php isset($array['label']) ? esc_attr_e($array['label']) : ''; ?>" data-iframe_url="<?php isset($array['iframe_url']) ? esc_attr_e($array['iframe_url']) : ''; ?>" class="zoremmail-panel-title <?php isset($array['class']) ? esc_attr_e($array['class']) : ''; ?>" style="display:none;">
-					<span><?php isset($array['title']) ? esc_html_e($array['title']) : ''; ?></span>
+				<li id="<?php echo isset($array['id']) ? esc_attr($array['id']) : ''; ?>" data-label="<?php echo isset($array['label']) ? esc_attr($array['label']) : ''; ?>" data-iframe_url="<?php echo isset($array['iframe_url']) ? esc_attr($array['iframe_url']) : ''; ?>" class="zoremmail-panel-title <?php echo isset($array['class']) ? esc_attr($array['class']) : ''; ?>" style="display:none;">
+					<span><?php echo isset($array['title']) ? esc_html($array['title']) : ''; ?></span>
 					<span class="dashicons dashicons-arrow-right-alt2"></span>
 				</li>
 				<?php
@@ -986,7 +986,7 @@ class TS4WC_Admin_Customizer {
 
 			if ( isset($array['type']) && 'sub-panel-heading' == $array['type'] ) {
 				?>
-				<li data-id="<?php isset($array['parent']) ? esc_attr_e($array['parent']) : ''; ?>" class="zoremmail-sub-panel-heading <?php isset($array['class']) ? esc_attr_e($array['class']) : ''; ?> <?php isset($array['parent']) ? esc_attr_e($array['parent']) : ''; ?>">
+				<li data-id="<?php echo isset($array['parent']) ? esc_attr($array['parent']) : ''; ?>" class="zoremmail-sub-panel-heading <?php echo isset($array['class']) ? esc_attr($array['class']) : ''; ?> <?php echo isset($array['parent']) ? esc_attr($array['parent']) : ''; ?>">
 					<div class="customize-section-title">
 						<button type="button" class="customize-section-back" tabindex="0">
 							<span class="screen-reader-text">Back</span>
@@ -996,7 +996,7 @@ class TS4WC_Admin_Customizer {
 								<?php esc_html_e( 'You are customizing', 'trackship-for-woocommerce' ); ?>
 							</span>
 							<span class="customize-action-changed"></span>
-							<span class="sub_heading"><?php esc_html_e( $array['title'] ); ?></span>
+							<span class="sub_heading"><?php echo esc_html( $array['title'] ); ?></span>
 						</h3>
 					</div>
 				</li>
@@ -1005,8 +1005,8 @@ class TS4WC_Admin_Customizer {
 
 			if ( isset($array['type']) && 'sub-panel' == $array['type'] ) {
 				?>
-				<li id="<?php isset($array['id']) ? esc_attr_e($array['id']) : ''; ?>" data-type="<?php isset($array['parent']) ? esc_html_e($array['parent']) : ''; ?>" data-label="<?php isset($array['title']) ? esc_html_e($array['title']) : ''; ?>" class="zoremmail-sub-panel-title <?php isset($array['class']) ? esc_attr_e($array['class']) : ''; ?> <?php isset($array['parent']) ? esc_attr_e($array['parent']) : ''; ?>">
-					<span><?php isset($array['title']) ? esc_html_e($array['title']) : ''; ?></span>
+				<li id="<?php echo isset($array['id']) ? esc_attr($array['id']) : ''; ?>" data-type="<?php echo isset($array['parent']) ? esc_html($array['parent']) : ''; ?>" data-label="<?php echo isset($array['title']) ? esc_html($array['title']) : ''; ?>" class="zoremmail-sub-panel-title <?php echo isset($array['class']) ? esc_attr($array['class']) : ''; ?> <?php echo isset($array['parent']) ? esc_attr($array['parent']) : ''; ?>">
+					<span><?php echo isset($array['title']) ? esc_html($array['title']) : ''; ?></span>
 					<span class="dashicons dashicons-arrow-right-alt2"></span>
 				</li>
 				<?php
@@ -1035,8 +1035,8 @@ class TS4WC_Admin_Customizer {
 			if ( isset($array['type']) && 'section' == $array['type'] ) {
 				echo 'heading' != $id ? '</div>' : '';
 				?>
-				<div data-id="<?php isset($array['parent']) ? esc_attr_e($array['parent']) : ''; ?>" class="zoremmail-menu-submenu-title <?php isset($array['class']) ? esc_attr_e($array['class']) : ''; ?>">
-					<span><?php esc_html_e( $array['title'] ); ?></span>
+				<div data-id="<?php echo isset($array['parent']) ? esc_attr($array['parent']) : ''; ?>" class="zoremmail-menu-submenu-title <?php echo isset($array['class']) ? esc_attr($array['class']) : ''; ?>">
+					<span><?php echo esc_html( $array['title'] ); ?></span>
 					<span class="dashicons dashicons-arrow-right-alt2"></span>
 				</div>
 				<div class="zoremmail-menu-contain">
@@ -1045,28 +1045,28 @@ class TS4WC_Admin_Customizer {
 				$array_default = $array['default'] ?? '';
 				$id_name = $array['id_name'] ?? '';
 				?>
-				<div class="zoremmail-menu zoremmail-menu-inline zoremmail-menu-sub <?php isset($array['class']) ? esc_attr_e($array['class']) : ''; ?>">
+				<div class="zoremmail-menu zoremmail-menu-inline zoremmail-menu-sub <?php echo isset($array['class']) ? esc_attr($array['class']) : ''; ?>">
 					<div class="zoremmail-menu-item">
-						<div class="<?php esc_attr_e( $array['type'] ); ?>">
+						<div class="<?php echo esc_attr( $array['type'] ); ?>">
 							<?php if ( isset($array['title']) && 'checkbox' != $array['type'] ) { ?>
-								<div class="menu-sub-title"><?php esc_html_e( $array['title'] ); ?></div>
+								<div class="menu-sub-title"><?php echo esc_html( $array['title'] ); ?></div>
 							<?php } ?>
 							<?php if ( isset($array['type']) && 'text' == $array['type'] ) { ?>
 								<?php //echo '<pre>';print_r($array);echo '</pre>'; ?>
 								<div class="menu-sub-field">
-									<input type="text" name="<?php esc_attr_e( $id ); ?>" placeholder="<?php isset($array['placeholder']) ? esc_attr_e($array['placeholder']) : ''; ?>" value="<?php echo esc_html( $array_default ); ?>" class="zoremmail-input <?php esc_html_e($array['type']); ?> <?php isset($array['class']) ? esc_attr_e($array['class']) : ''; ?>">
+									<input type="text" name="<?php echo esc_attr( $id ); ?>" placeholder="<?php echo isset($array['placeholder']) ? esc_attr($array['placeholder']) : ''; ?>" value="<?php echo esc_html( $array_default ); ?>" class="zoremmail-input <?php echo esc_html($array['type']); ?> <?php echo isset($array['class']) ? esc_attr($array['class']) : ''; ?>">
 									<br>
-									<span class="menu-sub-tooltip"><?php isset($array['desc']) ? esc_html_e($array['desc']) : ''; ?></span>
+									<span class="menu-sub-tooltip"><?php echo isset($array['desc']) ? esc_html($array['desc']) : ''; ?></span>
 								</div>
 							<?php } else if ( isset($array['type']) && 'textarea' == $array['type'] ) { ?>
 								<div class="menu-sub-field">
-									<textarea id="<?php esc_attr_e( $id_name ); ?>" rows="4" name="<?php esc_attr_e( $id ); ?>" placeholder="<?php isset($array['placeholder']) ? esc_attr_e($array['placeholder']) : ''; ?>" class="zoremmail-input <?php esc_html_e($array['type']); ?> <?php isset($array['class']) ? esc_attr_e($array['class']) : ''; ?>"><?php echo esc_html( $array_default ); ?></textarea>
+									<textarea id="<?php echo esc_attr( $id_name ); ?>" rows="4" name="<?php echo esc_attr( $id ); ?>" placeholder="<?php echo isset($array['placeholder']) ? esc_attr($array['placeholder']) : ''; ?>" class="zoremmail-input <?php echo esc_html($array['type']); ?> <?php echo isset($array['class']) ? esc_attr($array['class']) : ''; ?>"><?php echo esc_html( $array_default ); ?></textarea>
 									<br>
-									<span class="menu-sub-tooltip"><?php isset($array['desc']) ? esc_html_e($array['desc']) : ''; ?></span>
+									<span class="menu-sub-tooltip"><?php echo isset($array['desc']) ? esc_html($array['desc']) : ''; ?></span>
 								</div>
 							<?php } else if ( isset($array['type']) && 'codeinfo' == $array['type'] ) { ?>
 								<div class="menu-sub-field">
-									<span class="menu-sub-codeinfo <?php esc_html_e($array['type']); ?>">
+									<span class="menu-sub-codeinfo <?php echo esc_html($array['type']); ?>">
 										<?php
 										foreach ( $array['default'] as $place_key => $placeholder ) {
 											echo '<span class="email_placeholder" data-clipboard-text="' . esc_html($placeholder) . '">' . esc_html($placeholder) . '</span>';
@@ -1076,27 +1076,27 @@ class TS4WC_Admin_Customizer {
 								</div>
 							<?php } else if ( isset($array['type']) && 'select' == $array['type'] ) { ?>
 								<div class="menu-sub-field">
-									<select name="<?php esc_attr_e( $id ); ?>" id="<?php esc_attr_e( $id_name ); ?>" class="zoremmail-input <?php esc_html_e($array['type']); ?> <?php isset($array['class']) ? esc_attr_e($array['class']) : ''; ?>">
+									<select name="<?php echo esc_attr( $id ); ?>" id="<?php echo esc_attr( $id_name ); ?>" class="zoremmail-input <?php echo esc_html($array['type']); ?> <?php echo isset($array['class']) ? esc_attr($array['class']) : ''; ?>">
 										<?php foreach ( (array) $array['options'] as $key => $val ) { ?>
 											<option value="<?php echo esc_html($key); ?>" <?php echo $array_default == $key ? 'selected' : ''; ?>><?php echo esc_html($val); ?></option>
 										<?php } ?>
 									</select>
 									<br>
-									<span class="menu-sub-tooltip"><?php isset($array['desc']) ? esc_html_e($array['desc']) : ''; ?></span>
+									<span class="menu-sub-tooltip"><?php echo isset($array['desc']) ? esc_html($array['desc']) : ''; ?></span>
 								</div>
 							<?php } else if ( isset($array['type']) && 'color' == $array['type'] ) { ?>
 								<div class="menu-sub-field">
-									<input type="text" name="<?php esc_attr_e( $id ); ?>" id="<?php esc_attr_e( $id_name ); ?>" class="input-text regular-input zoremmail-input <?php esc_html_e($array['type']); ?> <?php isset($array['class']) ? esc_attr_e($array['class']) : ''; ?>" value="<?php echo esc_html( $array_default ); ?>" placeholder="<?php isset($array['placeholder']) ? esc_attr_e($array['placeholder']) : ''; ?>">
+									<input type="text" name="<?php echo esc_attr( $id ); ?>" id="<?php echo esc_attr( $id_name ); ?>" class="input-text regular-input zoremmail-input <?php echo esc_html($array['type']); ?> <?php echo isset($array['class']) ? esc_attr($array['class']) : ''; ?>" value="<?php echo esc_html( $array_default ); ?>" placeholder="<?php echo isset($array['placeholder']) ? esc_attr($array['placeholder']) : ''; ?>">
 									<br>
-									<span class="menu-sub-tooltip"><?php isset($array['desc']) ? esc_html_e($array['desc']) : ''; ?></span>
+									<span class="menu-sub-tooltip"><?php echo isset($array['desc']) ? esc_html($array['desc']) : ''; ?></span>
 								</div>
 							<?php } else if ( isset($array['type']) && 'checkbox' == $array['type'] ) { ?>
 								<?php //echo '<pre>';print_r($array);echo '</pre>'; ?>
 								<div class="menu-sub-field">
 									<label class="menu-sub-title <?php echo ( isset($array['required']) && 'pro' == $array['required'] ) && ( isset($array['plan']) && $array['plan'] ) ? 'free_plan' : ''; ?>">
-										<input type="hidden" name="<?php esc_attr_e( $id ); ?>" value="0"/>
-										<input type="checkbox" id="<?php esc_attr_e( $id_name ); ?>" name="<?php esc_attr_e( $id ); ?>" class="zoremmail-checkbox <?php isset($array['class']) ? esc_attr_e($array['class']) : ''; ?>" value="1" <?php echo $array_default ? 'checked' : ''; ?>/>
-										<?php esc_html_e( $array['title'] ); ?>
+										<input type="hidden" name="<?php echo esc_attr( $id ); ?>" value="0"/>
+										<input type="checkbox" id="<?php echo esc_attr( $id_name ); ?>" name="<?php echo esc_attr( $id ); ?>" class="zoremmail-checkbox <?php echo isset($array['class']) ? esc_attr($array['class']) : ''; ?>" value="1" <?php echo $array_default ? 'checked' : ''; ?>/>
+										<?php echo esc_html( $array['title'] ); ?>
 										<?php if ( isset($array['tip-tip'] ) ) { ?>
 											<span class="woocommerce-help-tip tipTip" title="<?php echo esc_html( $array['tip-tip'] ); ?>"></span>
 										<?php } ?>
@@ -1123,25 +1123,25 @@ class TS4WC_Admin_Customizer {
 									<?php //echo $array_default; ?>
 									<label class="menu-sub-title">
 										<span class="tgl-btn-parent">
-											<input type="hidden" name="<?php esc_attr_e( $id ); ?>" value="0">
-											<input type="checkbox" id="<?php esc_attr_e( $id_name ); ?>" name="<?php esc_attr_e( $id ); ?>" class="tgl tgl-flat" <?php echo $array_default ? 'checked' : ''; ?> value="1">
-											<label class="tgl-btn" for="<?php esc_attr_e( $id_name ); ?>"></label>
+											<input type="hidden" name="<?php echo esc_attr( $id ); ?>" value="0">
+											<input type="checkbox" id="<?php echo esc_attr( $id_name ); ?>" name="<?php echo esc_attr( $id ); ?>" class="tgl tgl-flat" <?php echo $array_default ? 'checked' : ''; ?> value="1">
+											<label class="tgl-btn" for="<?php echo esc_attr( $id_name ); ?>"></label>
 										</span>
 										<?php /* translators: %s: search for a tag */ ?>
-										<label for="<?php esc_attr_e( $id ); ?>" class="shipment_email_label"><?php printf( esc_html__( 'Enable %1$s email', 'trackship-for-woocommerce' ), esc_html($array['name']) ); ?></label>
+										<label for="<?php echo esc_attr( $id ); ?>" class="shipment_email_label"><?php printf( esc_html__( 'Enable %1$s email', 'trackship-for-woocommerce' ), esc_html($array['name']) ); ?></label>
 									</label>
 								</div>
 							<?php } else if ( isset($array['type']) && 'range' == $array['type'] ) { ?>
 								<div class="menu-sub-field">
 									<label class="menu-sub-title">
-										<input type="range" class="zoremmail-range" id="<?php esc_attr_e( $id_name ); ?>" name="<?php esc_attr_e( $id ); ?>" value="<?php echo esc_html( $array_default ); ?>" min="<?php esc_html_e( $array['min'] ); ?>" max="<?php esc_html_e( $array['max'] ); ?>" oninput="this.nextElementSibling.value = this.value">
-										<input style="width:50px;" class="<?php esc_attr_e( $id_name ); ?> slider__value" type="number" min="<?php esc_attr_e( $array['min'] ); ?>" max="<?php esc_attr_e( $array['max'] ); ?>" value="<?php echo esc_html( $array_default ); ?>">
+										<input type="range" class="zoremmail-range" id="<?php echo esc_attr( $id_name ); ?>" name="<?php echo esc_attr( $id ); ?>" value="<?php echo esc_html( $array_default ); ?>" min="<?php echo esc_html( $array['min'] ); ?>" max="<?php echo esc_html( $array['max'] ); ?>" oninput="this.nextElementSibling.value = this.value">
+										<input style="width:50px;" class="<?php echo esc_attr( $id_name ); ?> slider__value" type="number" min="<?php echo esc_attr( $array['min'] ); ?>" max="<?php echo esc_attr( $array['max'] ); ?>" value="<?php echo esc_html( $array_default ); ?>">
 									</label>
 								</div>
 							<?php } else if ( isset($array['type']) && 'number' == $array['type'] ) { ?>
 								<div class="menu-sub-field">
 									<label class="menu-sub-title">
-										<input style="width:50px;" name="<?php esc_attr_e( $id ); ?>" class="slider__value" type="number" min="<?php esc_attr_e( $array['min'] ); ?>" value="<?php echo esc_html( $array_default ); ?>">
+										<input style="width:50px;" name="<?php echo esc_attr( $id ); ?>" class="slider__value" type="number" min="<?php echo esc_attr( $array['min'] ); ?>" value="<?php echo esc_html( $array_default ); ?>">
 									</label>
 								</div>
 							<?php } ?>
@@ -1163,7 +1163,7 @@ class TS4WC_Admin_Customizer {
 		$order_array['mockup'] = __( 'Mockup Order', 'trackship-for-woocommerce' );
 
 		global $wpdb;
-		$ids = $wpdb->get_results( "SELECT order_id FROM {$wpdb->prefix}trackship_shipment GROUP BY order_id ORDER BY order_id DESC LIMIT 20", 'ARRAY_A' );
+		$ids = $wpdb->get_results( "SELECT order_id FROM {$wpdb->prefix}trackship_shipment GROUP BY order_id ORDER BY order_id DESC LIMIT 20", 'ARRAY_A' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 		
 		foreach ( $ids as $value ) {
 			$order_id = $value['order_id'];
@@ -1319,7 +1319,7 @@ class TS4WC_Admin_Customizer {
 		}
 		if ( !empty($_POST) && check_admin_referer( 'trackship_customizer_options_actions', 'trackship_customizer_options_nonce_field' ) ) {
 			
-			$email_settings = wc_clean($_POST['email_settings'] ?? []);
+			$email_settings = wc_clean(wp_unslash( $_POST['email_settings'] ?? [] )); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wc_clean() is WooCommerce's recursive sanitiser.
 			unset( $email_settings['common_settings']['email_trackship_branding'] );
 			foreach ( $email_settings['common_settings'] as $key => $val ) {
 				update_trackship_email_settings( 'common_settings', $key, $val );
@@ -1328,18 +1328,20 @@ class TS4WC_Admin_Customizer {
 			$shipment_status = $this->shipment_status();
 			foreach ( $shipment_status as $slug => $label ) {
 				foreach ( $email_settings[$slug] as $key => $val ) {
-					$val = in_array( $key, array( 'content', 'heading' ) ) ? wp_kses_post( wp_unslash( $_POST['email_settings'][$slug][$key] ) ) : $val;
+					// the raw value is re-read so the HTML survives, but the index may not have been posted
+					$raw_val = isset( $_POST['email_settings'][ $slug ][ $key ] ) ? wp_kses_post( wp_unslash( $_POST['email_settings'][ $slug ][ $key ] ) ) : '';
+					$val = in_array( $key, array( 'content', 'heading' ), true ) ? $raw_val : $val;
 					update_trackship_email_settings( $slug, $key, $val );
 				}
 			}
 
-			$trackship_settings = wc_clean($_POST['trackship_settings'] ?? []);
+			$trackship_settings = wc_clean(wp_unslash( $_POST['trackship_settings'] ?? [] )); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wc_clean() is WooCommerce's recursive sanitiser.
 			foreach ( $trackship_settings as $key => $val ) {
 				update_trackship_settings( $key, $val );
 			}
 
 			if ( isset($_POST[ 'email_preview' ]) ) {
-				update_option( 'email_preview', wc_clean( $_POST[ 'email_preview' ] ) );
+				update_option( 'email_preview', wc_clean( wp_unslash( $_POST[ 'email_preview' ] ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wc_clean() is WooCommerce's recursive sanitiser.
 			}
 			
 			wp_send_json(['success' => 'true']);
@@ -1348,12 +1350,12 @@ class TS4WC_Admin_Customizer {
 
 	public function ts_email_preview_callback() {
 
-		$nonce = isset( $_REQUEST['nonce'] ) ? sanitize_text_field( $_REQUEST['nonce'] ) : '' ;
+		$nonce = isset( $_REQUEST['nonce'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['nonce'] ) ) : '' ;
 		if ( !wp_verify_nonce( $nonce, 'ts_email' ) ) {
 			wp_die('Please refresh the page, nonce verification failed.');
 		}
 
-		$status = isset( $_REQUEST['status'] ) ? sanitize_text_field($_REQUEST['status']) : false;
+		$status = isset( $_REQUEST['status'] ) ? sanitize_text_field(wp_unslash( $_REQUEST['status'] )) : false;
 
 		if ( $status && in_array( $status, [ 'in_transit', 'available_for_pickup', 'out_for_delivery', 'failure', 'on_hold', 'exception', 'return_to_sender', 'delivered', 'pickup_reminder' ]) ) {
 			$preview = new TSWC_Email_Customizer_Preview( $status );

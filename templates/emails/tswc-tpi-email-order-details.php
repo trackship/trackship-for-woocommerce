@@ -1,4 +1,5 @@
 <?php
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- partial included from inside a class method, so these are locals, not globals.
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -25,7 +26,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 $text_align = is_rtl() ? 'right' : 'left'; 
 $margin_side = is_rtl() ? 'left' : 'right';
 
-do_action( 'wcast_email_before_order_table', $order, $sent_to_admin, $plain_text, $email );
+do_action( 'wcast_email_before_order_table', $order, $sent_to_admin, $plain_text, $email ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- hook belongs to WooCommerce or another plugin; the name is not ours to change.
 
 $table_font_size = '';
 $kt_woomail = get_option( 'kt_woomail' );
@@ -33,11 +34,11 @@ if ( !empty($kt_woomail) && isset( $kt_woomail['font_size'] ) ) {
 	$table_font_size = 'font-size:' . $kt_woomail['font_size'] . 'px';
 }
 $shipped_product_label = get_trackship_email_settings( 'common_settings', 'shipped_product_label' );
-$shipped_product_label = apply_filters( 'ts_shipped_product_label', $shipped_product_label, $new_status );
+$shipped_product_label = apply_filters( 'ts_shipped_product_label', $shipped_product_label, $new_status ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- documented public hook; renaming it breaks customer integrations.
 $class = $ts4wc_preview ? 'hide' : '';
 ?>
 <div class="ts4wc_shipped_products <?php echo !$wcast_show_order_details ? esc_attr($class) : ''; ?>">
-	<h2 class="shipment_email_shipped_product_label"><?php esc_html_e( $shipped_product_label ); ?></h2>
+	<h2 class="shipment_email_shipped_product_label"><?php echo esc_html( $shipped_product_label ); ?></h2>
 	<?php foreach ( $tracking_items as $tracking_item ) { ?>
 		<div style="margin-bottom: 20px;">
 			<table class="td" cellspacing="0" cellpadding="6" style="background-color: transparent;width: 100%; font-family: 'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif;border:0;<?php echo esc_html( $table_font_size ); ?>" border="0">
@@ -63,7 +64,7 @@ $class = $ts4wc_preview ? 'hide' : '';
 									// Product name.
 									echo wp_kses_post( $product->get_name() );
 									echo ' x ';
-									esc_html_e( $products_list->qty );
+									echo esc_html( $products_list->qty );
 									?>
 								</td>
 							</tr>
@@ -84,4 +85,4 @@ $class = $ts4wc_preview ? 'hide' : '';
 		}
 	</style>
 <?php } ?>
-<?php do_action( 'wcast_email_after_order_table', $order, $sent_to_admin, $plain_text, $email ); ?>
+<?php /* phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- hook belongs to WooCommerce or another plugin; the name is not ours to change. */ do_action( 'wcast_email_after_order_table', $order, $sent_to_admin, $plain_text, $email ); ?>

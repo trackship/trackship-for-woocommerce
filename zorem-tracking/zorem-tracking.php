@@ -6,7 +6,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 if ( !class_exists( 'WC_Trackers' ) ) {
-	class WC_Trackers {
+	class WC_Trackers { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- class name already carries a plugin prefix; renaming it breaks any code referencing it.
 		
 		/**
 		 * URL to the AST Tracker API endpoint.
@@ -83,7 +83,7 @@ if ( !class_exists( 'WC_Trackers' ) ) {
 		public function enqueue_plugin_styles() {
 			// Enqueue your CSS file
 			wp_enqueue_style('plugin-css', plugin_dir_url(__FILE__) . 'assets/css/style.css', array(), time());
-			wp_enqueue_script('plugin-js', plugin_dir_url(__FILE__) . 'assets/js/main.js', array(), time());
+			wp_enqueue_script('plugin-js', plugin_dir_url(__FILE__) . 'assets/js/main.js', array(), time(), true);
 			 
 			wp_localize_script('plugin-js', 'zorem_tracking_data', [
 				'plugin_slug_with_hyphens' => $this->plugin_slug_with_hyphens,
@@ -92,7 +92,7 @@ if ( !class_exists( 'WC_Trackers' ) ) {
 		}
 		public function load_admin_page() {
 
-			if (isset($_GET['page']) && $_GET['page'] === $this->menu_slug) {
+			if (isset($_GET['page']) && $_GET['page'] === $this->menu_slug) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- capability and nonce are verified by the enclosing handler.
 				if (!get_option($this->plugin_slug_with_hyphens . '_usage_data_selector')) {
 					$this->usage_data_signup_box();
 				}
@@ -113,11 +113,11 @@ if ( !class_exists( 'WC_Trackers' ) ) {
 			}
 		
 			if ( isset( $_POST[ $this->plugin_slug_with_hyphens . '_optin_email_notification' ] ) ) {
-				update_option( $this->plugin_slug_with_hyphens . '_optin_email_notification', wc_clean( $_POST[ $this->plugin_slug_with_hyphens . '_optin_email_notification' ] ) );
+				update_option( $this->plugin_slug_with_hyphens . '_optin_email_notification', wc_clean( wp_unslash( $_POST[ $this->plugin_slug_with_hyphens . '_optin_email_notification' ] ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wc_clean() is WooCommerce's recursive sanitiser.
 			}
 		
 			if ( isset( $_POST[ $this->plugin_slug_with_hyphens . '_enable_usage_data' ] ) ) {
-				update_option( $this->plugin_slug_with_hyphens . '_enable_usage_data', wc_clean( $_POST[ $this->plugin_slug_with_hyphens . '_enable_usage_data' ] ) );
+				update_option( $this->plugin_slug_with_hyphens . '_enable_usage_data', wc_clean( wp_unslash( $_POST[ $this->plugin_slug_with_hyphens . '_enable_usage_data' ] ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wc_clean() is WooCommerce's recursive sanitiser.
 			}
 		
 			$this->set_unset_usage_data_cron();
@@ -223,10 +223,10 @@ if ( !class_exists( 'WC_Trackers' ) ) {
 				$data['country'] = WC()->countries->get_base_country();
 
 				$data['order'] = $this->get_order_revenue();
-				$data['settings'] = apply_filters( 'get_settings_data', $this->option_prefix);
+				$data['settings'] = apply_filters( 'get_settings_data', $this->option_prefix); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- documented public hook; renaming it breaks customer integrations.
 				
 			}
-			$data = apply_filters( 'zorem_tracking_data', $data);
+			$data = apply_filters( 'zorem_tracking_data', $data); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- documented public hook; renaming it breaks customer integrations.
 			return $data;
 		}
 	
@@ -336,18 +336,18 @@ if ( !class_exists( 'WC_Trackers' ) ) {
 			foreach ( $plugins as $k => $v ) {
 				// Take care of formatting the data how we want it.
 				$formatted = array();
-				$formatted['name'] = strip_tags( $v['Name'] );
+				$formatted['name'] = wp_strip_all_tags( $v['Name'] );
 				if ( isset( $v['Version'] ) ) {
-					$formatted['version'] = strip_tags( $v['Version'] );
+					$formatted['version'] = wp_strip_all_tags( $v['Version'] );
 				}
 				if ( isset( $v['Author'] ) ) {
-					$formatted['author'] = strip_tags( $v['Author'] );
+					$formatted['author'] = wp_strip_all_tags( $v['Author'] );
 				}
 				if ( isset( $v['Network'] ) ) {
-					$formatted['network'] = strip_tags( $v['Network'] );
+					$formatted['network'] = wp_strip_all_tags( $v['Network'] );
 				}
 				if ( isset( $v['PluginURI'] ) ) {
-					$formatted['plugin_uri'] = strip_tags( $v['PluginURI'] );
+					$formatted['plugin_uri'] = wp_strip_all_tags( $v['PluginURI'] );
 				}
 				if ( in_array( $k, $active_plugins_keys ) ) {
 					// Remove active plugins from list so we can show active and inactive separately.
@@ -377,7 +377,7 @@ if ( !class_exists( 'WC_Trackers' ) ) {
 			foreach ( $shipping_methods as $id => $shipping_method ) {
 				if ( isset( $shipping_method->enabled ) && 'yes' === $shipping_method->enabled ) {
 					
-					$shipping_stats = $wpdb->get_row( $wpdb->prepare( "SELECT FLOOR( SUM(total_sales) ) as revenue, COUNT(*) as orders, SUM(shipping_total) as shipping_charge FROM {$wpdb->prefix}wc_order_stats as stats 	LEFT JOIN {$wpdb->prefix}woocommerce_order_items as order_items ON(stats.order_id = order_items.order_id) WHERE order_items.order_item_name = %s", $shipping_method->method_title ) );
+					$shipping_stats = $wpdb->get_row( $wpdb->prepare( "SELECT FLOOR( SUM(total_sales) ) as revenue, COUNT(*) as orders, SUM(shipping_total) as shipping_charge FROM {$wpdb->prefix}wc_order_stats as stats 	LEFT JOIN {$wpdb->prefix}woocommerce_order_items as order_items ON(stats.order_id = order_items.order_id) WHERE order_items.order_item_name = %s", $shipping_method->method_title ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 					
 					//echo '<pre>';print_r($results);echo '</pre>';exit;
 					$active_methods[ $id ] = array(

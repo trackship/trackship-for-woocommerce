@@ -1,3 +1,9 @@
+<?php
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- partial included from inside a class method, so these are locals, not globals.
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+?>
 <style> 
 	html, body {
 		background-color: #f7f7f7 !important;
@@ -78,7 +84,7 @@
 				</span>
 			</div>
 			
-			<div class="shipment_status_heading <?php echo esc_html($status); ?>"><?php esc_html_e( apply_filters( 'trackship_status_filter', $status ) ); ?></div>
+			<div class="shipment_status_heading <?php echo esc_html($status); ?>"><?php echo esc_html( apply_filters( 'trackship_status_filter', $status ) ); ?></div>
 			<div class="shipping_from_to">
 				<span class="shipping_from">India</span>
 				<img class="shipping_to_img" src="<?php echo esc_url( trackship_for_woocommerce()->plugin_dir_url() ); ?>assets/images/arrow.png">
@@ -103,7 +109,7 @@
 		?>
 		<div class="tracker-progress-bar <?php echo in_array( $tracking_page_layout, array( 't_layout_1', 't_layout_3' ) ) ? 'tracking_icon_layout ' : 'tracking_progress_layout'; ?> <?php echo esc_html( $tracking_page_layout ); ?>">
 			<div class="progress <?php echo esc_html($status); ?>">
-				<div class="progress-bar <?php echo esc_html($status); ?>" style="width: <?php esc_html_e( $width ); ?>;"></div>
+				<div class="progress-bar <?php echo esc_html($status); ?>" style="width: <?php echo esc_html( $width ); ?>;"></div>
 				<div class="progress-icon icon1"></div>
 				<div class="progress-icon icon2"></div>
 				<div class="progress-icon icon3"></div>

@@ -3,7 +3,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-class WC_Trackship_Install {
+class WC_Trackship_Install { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- class name already carries a plugin prefix; renaming it breaks any code referencing it.
 	
 	/**
 	 * Initialize the main plugin function
@@ -63,10 +63,10 @@ class WC_Trackship_Install {
 
 		global $wpdb;
 		if ( version_compare( get_option( 'trackship_db' ), '1.19', '<' ) ) {
-			$wpdb->query( "ALTER TABLE {$wpdb->prefix}trackship_shipment CHANGE shipping_date shipping_date DATE NULL" );
-			$wpdb->query( "ALTER TABLE {$wpdb->prefix}trackship_shipment_meta MODIFY COLUMN shipping_service varchar(60);" );
-			$wpdb->query( "ALTER TABLE {$wpdb->prefix}trackship_shipment MODIFY COLUMN order_number varchar(40);" );
-			$wpdb->query( "ALTER TABLE {$wpdb->prefix}zorem_email_sms_log MODIFY COLUMN order_number varchar(40);" );
+			$wpdb->query( "ALTER TABLE {$wpdb->prefix}trackship_shipment CHANGE shipping_date shipping_date DATE NULL" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.DirectDatabaseQuery.SchemaChange -- the plugin's own tables have no WP API.
+			$wpdb->query( "ALTER TABLE {$wpdb->prefix}trackship_shipment_meta MODIFY COLUMN shipping_service varchar(60);" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.DirectDatabaseQuery.SchemaChange -- the plugin's own tables have no WP API.
+			$wpdb->query( "ALTER TABLE {$wpdb->prefix}trackship_shipment MODIFY COLUMN order_number varchar(40);" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.DirectDatabaseQuery.SchemaChange -- the plugin's own tables have no WP API.
+			$wpdb->query( "ALTER TABLE {$wpdb->prefix}zorem_email_sms_log MODIFY COLUMN order_number varchar(40);" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.DirectDatabaseQuery.SchemaChange -- the plugin's own tables have no WP API.
 
 			update_trackship_settings( 'trackship_db', '1.19' );
 			update_option( 'trackship_db', '1.19' );
@@ -215,8 +215,8 @@ class WC_Trackship_Install {
 
 		if ( version_compare( get_option( 'trackship_db' ), '1.26', '<' ) ) {
 
-			if ( $wpdb->get_var( "SHOW COLUMNS FROM {$wpdb->prefix}trackship_shipment LIKE 'updated_date';" ) ) {
-				$wpdb->query( "ALTER TABLE {$wpdb->prefix}trackship_shipment CHANGE COLUMN updated_date ship_length_updated DATE;" );
+			if ( $wpdb->get_var( "SHOW COLUMNS FROM {$wpdb->prefix}trackship_shipment LIKE 'updated_date';" ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
+				$wpdb->query( "ALTER TABLE {$wpdb->prefix}trackship_shipment CHANGE COLUMN updated_date ship_length_updated DATE;" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.SchemaChange -- the plugin's own tables have no WP API.
 			}
 
 			update_trackship_settings( 'trackship_db', '1.26' );
@@ -261,8 +261,8 @@ class WC_Trackship_Install {
 			update_trackship_settings( 'trackship_db', '1.34' );
 			update_option( 'trackship_db', '1.34' );
 
-			if ( $wpdb->get_var( "SHOW COLUMNS FROM {$wpdb->prefix}trackship_shipment LIKE 'shipping_date';" ) ) {
-				$wpdb->query( "ALTER TABLE {$wpdb->prefix}trackship_shipment MODIFY `shipping_date` DATE DEFAULT NULL;" );
+			if ( $wpdb->get_var( "SHOW COLUMNS FROM {$wpdb->prefix}trackship_shipment LIKE 'shipping_date';" ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
+				$wpdb->query( "ALTER TABLE {$wpdb->prefix}trackship_shipment MODIFY `shipping_date` DATE DEFAULT NULL;" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.SchemaChange -- the plugin's own tables have no WP API.
 			}
 		}
 
@@ -333,9 +333,13 @@ class WC_Trackship_Install {
 			foreach ( $statuses as $key => $status ) {
 				foreach ( $emails_keys as $key1 ) {
 					$value = '';
-					$value = 'subject' == $key1 ? sprintf( __( 'Your order #%s is %s', 'trackship-for-woocommerce' ), '{order_number}', $status ) : $value;
+					/* translators: 1: order number placeholder, 2: shipment status */
+					$subject_format = __( 'Your order #%1$s is %2$s', 'trackship-for-woocommerce' );
+					$value = 'subject' == $key1 ? sprintf( $subject_format, '{order_number}', $status ) : $value;
 					$value = 'heading' == $key1 ? $status : $value;
-					$value = 'content' == $key1 ? sprintf( __( "Hi there. We thought you'd like to know that your recent order from %s is %s", 'trackship-for-woocommerce' ), '{site_title}', $status ) : $value;
+					/* translators: 1: site title placeholder, 2: shipment status */
+					$content_format = __( 'Hi there. We thought you\'d like to know that your recent order from %1$s is %2$s', 'trackship-for-woocommerce' );
+					$value = 'content' == $key1 ? sprintf( $content_format, '{site_title}', $status ) : $value;
 					$value = 'content' == $key1 && 'pickup_reminder' == $key ? __( "Hi there. we thought you'd like to know that your recent order from {site_title} is pending for pickup", 'trackship-for-woocommerce' ) : $value;
 					$value = 'show_order_details' == $key1 ? 1 : $value;
 					$value = 'show_product_image' == $key1 ? 1 : $value;
@@ -463,10 +467,11 @@ class WC_Trackship_Install {
 				'shipment_status_first_event_time' => 'ADD INDEX `shipment_status_first_event_time` (`shipment_status`, `first_event_time`)',
 			];
 
-			foreach ( $indexes_to_check as $index => $value ) {
-				$index_exists = $wpdb->get_results( $wpdb->prepare( "SHOW INDEX FROM {$wpdb->prefix}trackship_shipment WHERE Key_name = %s", $index ) );
+			foreach ( $indexes_to_check as $index => $index_sql ) {
+				$index_exists = $wpdb->get_results( $wpdb->prepare( "SHOW INDEX FROM {$wpdb->prefix}trackship_shipment WHERE Key_name = %s", $index ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 				if ( empty( $index_exists ) ) {
-					$wpdb->query( "ALTER TABLE {$wpdb->prefix}trackship_shipment {$value}" );
+					// the index definition comes from the hardcoded list above, so there is nothing to bind
+					$wpdb->query( "ALTER TABLE {$wpdb->prefix}trackship_shipment {$index_sql}" ); // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.DirectDatabaseQuery.SchemaChange,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- hardcoded DDL; an index definition cannot be a placeholder; the plugin's own tables have no WP API; identifier or already-prepared fragment, not a value.
 				}
 			}
 			update_trackship_settings( 'ts_use_villa_email_template', 1 );
@@ -531,7 +536,7 @@ class WC_Trackship_Install {
 	public function create_shipping_provider_table() {
 		global $wpdb;
 		$woo_ts_shipment_table_name = $wpdb->prefix . 'trackship_shipping_provider';
-		if ( !$wpdb->query( $wpdb->prepare( 'show tables like %s', $woo_ts_shipment_table_name ) ) ) {
+		if ( !$wpdb->query( $wpdb->prepare( 'show tables like %s', $woo_ts_shipment_table_name ) ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 			$charset_collate = $wpdb->get_charset_collate();
 			$sql = "CREATE TABLE {$wpdb->prefix}trackship_shipping_provider (
 				id mediumint(9) NOT NULL AUTO_INCREMENT,
@@ -571,7 +576,7 @@ class WC_Trackship_Install {
 				'provider_name' => $provider['label'],
 				'ts_slug' => $provider['slug'],
 			);
-			$wpdb->insert( $wpdb->prefix . 'trackship_shipping_provider', $data_array );
+			$wpdb->insert( $wpdb->prefix . 'trackship_shipping_provider', $data_array ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- the plugin's own tables have no WP API.
 		}
 
 		return true;
@@ -583,7 +588,7 @@ class WC_Trackship_Install {
 	public function create_email_log_table() {
 		global $wpdb;
 		$log_table = $wpdb->prefix . 'zorem_email_sms_log';
-		if ( !$wpdb->query( $wpdb->prepare( 'show tables like %s', $log_table ) ) ) {
+		if ( !$wpdb->query( $wpdb->prepare( 'show tables like %s', $log_table ) ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 			$charset_collate = $wpdb->get_charset_collate();
 			$sql = "CREATE TABLE {$wpdb->prefix}zorem_email_sms_log (
 				`id` BIGINT(20) NOT NULL AUTO_INCREMENT ,
@@ -618,7 +623,7 @@ class WC_Trackship_Install {
 	public function create_shipment_table() {
 		global $wpdb;
 		$woo_trackship_shipment = $wpdb->prefix . 'trackship_shipment';
-		if ( !$wpdb->query( $wpdb->prepare( 'show tables like %s', $woo_trackship_shipment ) ) ) {
+		if ( !$wpdb->query( $wpdb->prepare( 'show tables like %s', $woo_trackship_shipment ) ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 			
 			$charset_collate = $wpdb->get_charset_collate();
 			$sql = "CREATE TABLE {$wpdb->prefix}trackship_shipment (
@@ -670,7 +675,7 @@ class WC_Trackship_Install {
 	public function create_shipment_meta_table() {
 		global $wpdb;
 		$table = $wpdb->prefix . 'trackship_shipment_meta';
-		if ( !$wpdb->query( $wpdb->prepare( 'show tables like %s', $table ) ) ) {
+		if ( !$wpdb->query( $wpdb->prepare( 'show tables like %s', $table ) ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 			$charset_collate = $wpdb->get_charset_collate();
 			$sql = "CREATE TABLE {$wpdb->prefix}trackship_shipment_meta (
 				`meta_id` BIGINT(20),
@@ -721,9 +726,9 @@ class WC_Trackship_Install {
 			'updated_at'			=> ' DATETIME',
 		);
 		foreach ( $shipment_table as $column_name => $type ) {
-			$columns = $wpdb->get_var( $wpdb->prepare( "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = '{$wpdb->prefix}trackship_shipment' AND COLUMN_NAME = %s", $column_name ));
+			$columns = $wpdb->get_var( $wpdb->prepare( "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = '{$wpdb->prefix}trackship_shipment' AND COLUMN_NAME = %s", $column_name )); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 			if ( ! $columns ) {
-				$wpdb->query("ALTER TABLE `{$wpdb->prefix}trackship_shipment` ADD `$column_name` $type");
+				$wpdb->query("ALTER TABLE `{$wpdb->prefix}trackship_shipment` ADD `$column_name` $type"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.DirectDatabaseQuery.SchemaChange,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own tables have no WP API; identifier or already-prepared fragment, not a value.
 			}
 		}
 
@@ -741,9 +746,9 @@ class WC_Trackship_Install {
 			'shipment_note'			=> ' TEXT',
 		);
 		foreach ( $shipment_table_meta as $column_name => $type ) {
-			$columns = $wpdb->get_var( $wpdb->prepare( "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = '{$wpdb->prefix}trackship_shipment_meta' AND COLUMN_NAME = %s", $column_name ));
+			$columns = $wpdb->get_var( $wpdb->prepare( "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = '{$wpdb->prefix}trackship_shipment_meta' AND COLUMN_NAME = %s", $column_name )); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 			if ( ! $columns ) {
-				$wpdb->query("ALTER TABLE `{$wpdb->prefix}trackship_shipment_meta` ADD `$column_name` $type");
+				$wpdb->query("ALTER TABLE `{$wpdb->prefix}trackship_shipment_meta` ADD `$column_name` $type"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.DirectDatabaseQuery.SchemaChange,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own tables have no WP API; identifier or already-prepared fragment, not a value.
 			}
 		}
 
@@ -762,9 +767,9 @@ class WC_Trackship_Install {
 			'sms_type' => ' VARCHAR(30)',
 		);
 		foreach ( $log_table as $column_name => $type ) {
-			$columns = $wpdb->get_var( $wpdb->prepare( "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = '{$wpdb->prefix}zorem_email_sms_log' AND COLUMN_NAME = %s", $column_name ));
+			$columns = $wpdb->get_var( $wpdb->prepare( "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = '{$wpdb->prefix}zorem_email_sms_log' AND COLUMN_NAME = %s", $column_name )); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 			if ( ! $columns ) {
-				$wpdb->query("ALTER TABLE `{$wpdb->prefix}zorem_email_sms_log` ADD `$column_name` $type");
+				$wpdb->query("ALTER TABLE `{$wpdb->prefix}zorem_email_sms_log` ADD `$column_name` $type"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.DirectDatabaseQuery.SchemaChange,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own tables have no WP API; identifier or already-prepared fragment, not a value.
 			}
 		}
 	}
@@ -777,17 +782,17 @@ class WC_Trackship_Install {
 		$missing_tables = array();
 		$missing_columns = array();
 		// Check for trackship_shipment table
-		if ( $wpdb->get_var( "SHOW TABLES LIKE '{$wpdb->prefix}trackship_shipment'" ) != $wpdb->prefix . 'trackship_shipment' ) {
+		if ( $wpdb->get_var( "SHOW TABLES LIKE '{$wpdb->prefix}trackship_shipment'" ) != $wpdb->prefix . 'trackship_shipment' ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 			$missing_tables[] = $wpdb->prefix . 'trackship_shipment';
 		}
 	
 		// Check for trackship_shipment_meta table
-		if ( $wpdb->get_var( "SHOW TABLES LIKE '{$wpdb->prefix}trackship_shipment_meta'" ) != $wpdb->prefix . 'trackship_shipment_meta' ) {
+		if ( $wpdb->get_var( "SHOW TABLES LIKE '{$wpdb->prefix}trackship_shipment_meta'" ) != $wpdb->prefix . 'trackship_shipment_meta' ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 			$missing_tables[] = $wpdb->prefix . 'trackship_shipment_meta';
 		}
 
 		// Check for columns in trackship_shipment table
-		if ( $wpdb->get_var( "SHOW TABLES LIKE '{$wpdb->prefix}trackship_shipment'" ) ) {
+		if ( $wpdb->get_var( "SHOW TABLES LIKE '{$wpdb->prefix}trackship_shipment'" ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 			$shipment_columns = array(
 				'id',
 				'order_id',
@@ -810,13 +815,13 @@ class WC_Trackship_Install {
 				'updated_at'
 			);
 			foreach ($shipment_columns as $column) {
-				if ( $wpdb->get_var( "SHOW COLUMNS FROM {$wpdb->prefix}trackship_shipment LIKE '{$column}'" ) != $column ) {
+				if ( $wpdb->get_var( "SHOW COLUMNS FROM {$wpdb->prefix}trackship_shipment LIKE '{$column}'" ) != $column ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own tables have no WP API; identifier or already-prepared fragment, not a value.
 					$missing_columns[] = 'Shipment table: ' . $column;
 				}
 			}
 		}
 
-		if ( $wpdb->get_var( "SHOW TABLES LIKE '{$wpdb->prefix}trackship_shipment_meta'" ) ) {
+		if ( $wpdb->get_var( "SHOW TABLES LIKE '{$wpdb->prefix}trackship_shipment_meta'" ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 			// Check for columns in trackship_shipment_meta table
 			$meta_columns = array(
 				'meta_id',
@@ -832,7 +837,7 @@ class WC_Trackship_Install {
 				'shipment_note',
 			);
 			foreach ($meta_columns as $column) {
-				if ( $wpdb->get_var( "SHOW COLUMNS FROM {$wpdb->prefix}trackship_shipment_meta LIKE '{$column}'" ) != $column ) {
+				if ( $wpdb->get_var( "SHOW COLUMNS FROM {$wpdb->prefix}trackship_shipment_meta LIKE '{$column}'" ) != $column ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own tables have no WP API; identifier or already-prepared fragment, not a value.
 					$missing_columns[] = 'Shipment meta table: ' . $column;
 				}
 			}

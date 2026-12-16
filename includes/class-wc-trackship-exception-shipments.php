@@ -3,7 +3,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-class WC_TrackShip_Exception_Shipments {
+class WC_TrackShip_Exception_Shipments { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- class name already carries a plugin prefix; renaming it breaks any code referencing it.
 	
 	/**
 	 * Instance of this class.
@@ -117,12 +117,13 @@ class WC_TrackShip_Exception_Shipments {
 		global $wpdb;
 		
 		//total exception shipment count
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 		$count = $wpdb->get_var($wpdb->prepare("
 			SELECT
 				COUNT(*)
 				FROM {$wpdb->prefix}trackship_shipment
 			WHERE 
-				shipment_status LIKE 'exception'
+				shipment_status = 'exception'
 				AND exception_email = %d
 		", 0 ));
 
@@ -131,11 +132,12 @@ class WC_TrackShip_Exception_Shipments {
 		}
 
 		// exception shipment query in trackship_shipment table
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 		$total_order = $wpdb->get_results($wpdb->prepare("
 			SELECT *
 				FROM {$wpdb->prefix}trackship_shipment
 			WHERE 
-				shipment_status LIKE 'exception'
+				shipment_status = 'exception'
 				AND exception_email = %d
 			LIMIT 10
 		", 0 ));
@@ -149,7 +151,7 @@ class WC_TrackShip_Exception_Shipments {
 					'order_id'			=> $orders->order_id,
 					'tracking_number'	=> $orders->tracking_number,
 				);
-				$wpdb->update( $wpdb->prefix . 'trackship_shipment', array( 'exception_email' => 1 ), $where );
+				$wpdb->update( $wpdb->prefix . 'trackship_shipment', array( 'exception_email' => 1 ), $where ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables have no WP API.
 			}
 		}
 		exit;
@@ -183,7 +185,7 @@ class WC_TrackShip_Exception_Shipments {
 		add_filter( 'safe_style_css', array( trackship_admin_customizer(), 'safe_style_css_callback' ), 10, 1 );
 		
 		// wrap the content with the email template and then add styles
-		$email_content = apply_filters( 'woocommerce_mail_content', $email->style_inline( $mailer->wrap_message( $email_heading, $email_content ) ) );
+		$email_content = apply_filters( 'woocommerce_mail_content', $email->style_inline( $mailer->wrap_message( $email_heading, $email_content ) ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- hook belongs to WooCommerce or another plugin; the name is not ours to change.
 
 		$email_class = new WC_Email();
 		$email_class->id = 'exception_shipment';
