@@ -881,15 +881,33 @@ class WC_Trackship_Actions { // phpcs:ignore WordPress.NamingConventions.PrefixA
 		return get_option('time_format');
 	}
 	
+	/**
+	 * Label an estimated delivery date, saying "Today" when it is the store's own date.
+	 *
+	 * est_delivery_date is a DATE column -- a calendar date carrying no time and no
+	 * zone -- so it is read back in the frame it was written in and never shifted.
+	 * "Today", though, has to mean today where the store is. This read the server's
+	 * UTC clock, so a store west of Greenwich began labelling tomorrow's delivery
+	 * "Today" the moment UTC rolled over: from 4pm local in America/Los_Angeles.
+	 *
+	 * The two dates are compared as Y-m-d so the answer does not depend on the display
+	 * format the store has chosen.
+	 *
+	 * @param string $est_delivery_date Estimated delivery date, Y-m-d.
+	 * @return string The formatted date, 'Today', or '' if the date cannot be read.
+	 */
 	public function get_est_delivery( $est_delivery_date ) {
-		$date_format = $this->get_date_format();
-		$today_date = gmdate($date_format);
-		$est_delivery_date1 = gmdate( $date_format, strtotime($est_delivery_date) ) ;
-		if ( $today_date == $est_delivery_date1 ) {
-			return 'Today';
-		} else {
-			return $est_delivery_date1;
+		$timestamp = strtotime( $est_delivery_date );
+
+		if ( ! $timestamp ) {
+			return '';
 		}
+
+		if ( wp_date( 'Y-m-d' ) === gmdate( 'Y-m-d', $timestamp ) ) {
+			return 'Today';
+		}
+
+		return gmdate( $this->get_date_format(), $timestamp );
 	}
 	
 	/**
@@ -1610,6 +1628,8 @@ class WC_Trackship_Actions { // phpcs:ignore WordPress.NamingConventions.PrefixA
 			return false;
 		}
 
+		$page_id = $this->tracking_page_id_in_order_language( $page_id, $order_id );
+
 		// the page can have been trashed or deleted since it was chosen
 		$page_link = get_permalink( $page_id );
 		if ( ! $page_link ) {
@@ -1622,6 +1642,54 @@ class WC_Trackship_Actions { // phpcs:ignore WordPress.NamingConventions.PrefixA
 		}
 
 		return add_query_arg( array( 'tracking' => $tracking_number ), $page_link );
+	}
+
+	/**
+	 * Resolve the tracking page to the language the order was placed in.
+	 *
+	 * A translation plugin keeps each translation of a page as a post of its own,
+	 * with its own ID and its own permalink, so get_permalink() on the ID saved in
+	 * the settings always returns the default-language page: a Spanish customer got
+	 * a Spanish email carrying an English "Track" link.
+	 *
+	 * The language is taken from the order and not from whichever language happens
+	 * to be current, because most callers never switch -- the SMS, Klaviyo and
+	 * Omnisend integrations and the admin order list build this link in the language
+	 * of the request they run in, and the status email builds it before it switches.
+	 * The language the order was placed in is the one the customer reads.
+	 *
+	 * The ID is returned unchanged when WPML is not installed, when the order
+	 * carries no language, or when the page has no translation in that language: the
+	 * default-language page is a working link, a fabricated one is not.
+	 *
+	 * @param int $page_id  The tracking page chosen in the settings.
+	 * @param int $order_id The order the link is being built for.
+	 * @return int
+	 */
+	private function tracking_page_id_in_order_language( $page_id, $order_id ) {
+		if ( ! has_filter( 'wpml_object_id' ) ) {
+			return $page_id;
+		}
+
+		$post_type = get_post_type( $page_id );
+		if ( ! $post_type ) {
+			return $page_id;
+		}
+
+		$order = wc_get_order( $order_id );
+		if ( ! $order ) {
+			return $page_id;
+		}
+
+		$language = $order->get_meta( 'wpml_language', true );
+		if ( ! $language ) {
+			return $page_id;
+		}
+
+		// true: give back the page passed in when it has no translation in $language.
+		$translated_id = apply_filters( 'wpml_object_id', $page_id, $post_type, true, $language ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML's own filter, consumed and not declared here; the name is theirs.
+
+		return $translated_id ? $translated_id : $page_id;
 	}
 
 	public function ast_tracking_link( $formatted_tracking_link, $tracking_number, $order_id, $trackship_supported ) {
