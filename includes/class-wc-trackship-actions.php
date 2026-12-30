@@ -1628,10 +1628,8 @@ class WC_Trackship_Actions { // phpcs:ignore WordPress.NamingConventions.PrefixA
 			return false;
 		}
 
-		$page_id = $this->tracking_page_id_in_order_language( $page_id, $order_id );
-
 		// the page can have been trashed or deleted since it was chosen
-		$page_link = get_permalink( $page_id );
+		$page_link = $this->tracking_page_link_in_order_language( $page_id, $order_id );
 		if ( ! $page_link ) {
 			return false;
 		}
@@ -1645,12 +1643,18 @@ class WC_Trackship_Actions { // phpcs:ignore WordPress.NamingConventions.PrefixA
 	}
 
 	/**
-	 * Resolve the tracking page to the language the order was placed in.
+	 * Build the tracking page link in the language the order was placed in.
 	 *
 	 * A translation plugin keeps each translation of a page as a post of its own,
-	 * with its own ID and its own permalink, so get_permalink() on the ID saved in
-	 * the settings always returns the default-language page: a Spanish customer got
-	 * a Spanish email carrying an English "Track" link.
+	 * with its own ID and its own permalink, and the page chosen in the settings is
+	 * the default-language one: a Spanish customer got a Spanish email carrying an
+	 * English "Track" link.
+	 *
+	 * Resolving the ID is not enough on its own. WPML's "Adjust IDs for multilingual
+	 * functionality" option, which is on by default, maps an ID back to the language
+	 * the request is running in, so get_permalink() called in the default language
+	 * turns the translated ID straight back into the default page. The link has to be
+	 * built while the order's language is the current one.
 	 *
 	 * The language is taken from the order and not from whichever language happens
 	 * to be current, because most callers never switch -- the SMS, Klaviyo and
@@ -1658,38 +1662,64 @@ class WC_Trackship_Actions { // phpcs:ignore WordPress.NamingConventions.PrefixA
 	 * of the request they run in, and the status email builds it before it switches.
 	 * The language the order was placed in is the one the customer reads.
 	 *
-	 * The ID is returned unchanged when WPML is not installed, when the order
-	 * carries no language, or when the page has no translation in that language: the
-	 * default-language page is a working link, a fabricated one is not.
+	 * Whatever language was in force is put back, rather than cleared, because the
+	 * schema markup in the status email builds its link while the email manager has
+	 * already switched to the order's language: clearing would drop the rest of that
+	 * email back to the site default.
+	 *
+	 * The default-language link is returned when WPML is not installed, when the
+	 * order carries no language, and when the page has no translation in that
+	 * language: a link that works, where a fabricated one would not.
 	 *
 	 * @param int $page_id  The tracking page chosen in the settings.
 	 * @param int $order_id The order the link is being built for.
-	 * @return int
+	 * @return string|false
 	 */
-	private function tracking_page_id_in_order_language( $page_id, $order_id ) {
-		if ( ! has_filter( 'wpml_object_id' ) ) {
-			return $page_id;
+	private function tracking_page_link_in_order_language( $page_id, $order_id ) {
+		$language = $this->order_language( $order_id );
+		if ( '' === $language ) {
+			return get_permalink( $page_id );
 		}
 
 		$post_type = get_post_type( $page_id );
 		if ( ! $post_type ) {
-			return $page_id;
-		}
-
-		$order = wc_get_order( $order_id );
-		if ( ! $order ) {
-			return $page_id;
-		}
-
-		$language = $order->get_meta( 'wpml_language', true );
-		if ( ! $language ) {
-			return $page_id;
+			return get_permalink( $page_id );
 		}
 
 		// true: give back the page passed in when it has no translation in $language.
 		$translated_id = apply_filters( 'wpml_object_id', $page_id, $post_type, true, $language ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML's own filter, consumed and not declared here; the name is theirs.
+		if ( $translated_id ) {
+			$page_id = $translated_id;
+		}
 
-		return $translated_id ? $translated_id : $page_id;
+		$restore_to = apply_filters( 'wpml_current_language', null ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML's own filter, consumed and not declared here; the name is theirs.
+
+		do_action( 'wpml_switch_language', $language ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML's own action, fired and not declared here; the name is theirs.
+		$page_link = get_permalink( $page_id );
+		do_action( 'wpml_switch_language', $restore_to ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML's own action, fired and not declared here; the name is theirs.
+
+		return $page_link;
+	}
+
+	/**
+	 * The language an order was placed in, or '' when there is none to act on.
+	 *
+	 * @param int $order_id The order.
+	 * @return string
+	 */
+	private function order_language( $order_id ) {
+		if ( ! has_filter( 'wpml_object_id' ) ) {
+			return '';
+		}
+
+		$order = wc_get_order( $order_id );
+		if ( ! $order ) {
+			return '';
+		}
+
+		$language = $order->get_meta( 'wpml_language', true );
+
+		return is_string( $language ) ? $language : '';
 	}
 
 	public function ast_tracking_link( $formatted_tracking_link, $tracking_number, $order_id, $trackship_supported ) {
